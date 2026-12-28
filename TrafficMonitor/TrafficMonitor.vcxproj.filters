@@ -430,6 +430,9 @@
     <ClInclude Include="HighResolutionTimer.h">
       <Filter>源文件和头文件\公共的类\HighResolutionTimer</Filter>
     </ClInclude>
+    <ClInclude Include="FluentTheme.h">
+      <Filter>源文件和头文件\对话框类\选项设置对话框</Filter>
+    </ClInclude>
     <ClInclude Include="tinyxml2\tinyxml2.h">
       <Filter>源文件和头文件\公共的类\tinyxml2</Filter>
     </ClInclude>
@@ -441,6 +444,12 @@
     </ClInclude>
     <ClInclude Include="..\include\PluginInterface.h">
       <Filter>源文件和头文件\头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="PluginIsolation.h">
+      <Filter>源文件和头文件\公共的类\PluginManager</Filter>
+    </ClInclude>
+    <ClInclude Include="PluginIsolationProtocol.h">
+      <Filter>源文件和头文件\公共的类\PluginManager</Filter>
     </ClInclude>
     <ClInclude Include="PluginManager.h">
       <Filter>源文件和头文件\公共的类\PluginManager</Filter>
@@ -556,6 +565,9 @@
     <ClInclude Include="PdhHardwareQuery\GpuUsage.h">
       <Filter>源文件和头文件\公共的类\PdhHardwareQuery</Filter>
     </ClInclude>
+    <ClInclude Include="PdhHardwareQuery\GpuPolicy.h">
+      <Filter>源文件和头文件\公共的类\PdhHardwareQuery</Filter>
+    </ClInclude>
     <ClInclude Include="PdhHardwareQuery\PdhQuery.h">
       <Filter>源文件和头文件\公共的类\PdhHardwareQuery</Filter>
     </ClInclude>
@@ -592,6 +604,12 @@
       <Filter>源文件和头文件\对话框类\选项设置对话框</Filter>
     </ClCompile>
     <ClCompile Include="OptionsDlg.cpp">
+      <Filter>源文件和头文件\对话框类\选项设置对话框</Filter>
+    </ClCompile>
+    <ClCompile Include="FluentTheme.cpp">
+      <Filter>源文件和头文件\对话框类\选项设置对话框</Filter>
+    </ClCompile>
+    <ClCompile Include="NativeSettings.cpp">
       <Filter>源文件和头文件\对话框类\选项设置对话框</Filter>
     </ClCompile>
     <ClCompile Include="HistoryTrafficDlg.cpp">
@@ -735,6 +753,12 @@
     <ClCompile Include="SetItemOrderDlg.cpp">
       <Filter>源文件和头文件\对话框类\选项设置对话框\SetItemOrderDlg</Filter>
     </ClCompile>
+    <ClCompile Include="PluginIsolation.cpp">
+      <Filter>源文件和头文件\公共的类\PluginManager</Filter>
+    </ClCompile>
+    <ClCompile Include="PluginIsolationWorker.cpp">
+      <Filter>源文件和头文件\公共的类\PluginManager</Filter>
+    </ClCompile>
     <ClCompile Include="PluginManager.cpp">
       <Filter>源文件和头文件\公共的类\PluginManager</Filter>
     </ClCompile>
@@ -832,9 +856,6 @@
       <Filter>源文件和头文件\公共的类\PdhHardwareQuery</Filter>
     </ClCompile>
     <ClCompile Include="PdhHardwareQuery\CpuFreq.cpp">
-      <Filter>源文件和头文件\公共的类\PdhHardwareQuery</Filter>
-    </ClCompile>
-    <ClCompile Include="PdhHardwareQuery\GpuUsage.cpp">
       <Filter>源文件和头文件\公共的类\PdhHardwareQuery</Filter>
     </ClCompile>
     <ClCompile Include="PdhHardwareQuery\PdhQuery.cpp">

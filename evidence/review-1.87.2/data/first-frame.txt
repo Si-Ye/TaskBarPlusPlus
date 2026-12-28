@@ -1,0 +1,22 @@
+Panel SHA256 7953553bd9ed81fa26dd91ab1835e13e16d2695ea3d98253317f794388be3461
+dark browse 0 visible (ms, x/y/w/h) [(49.01, (1977, 928, 570, 515))]
+dark browse 1 visible (ms, x/y/w/h) [(61.03, (1977, 928, 570, 515))]
+dark browse 2 visible (ms, x/y/w/h) [(44.16, (1977, 928, 570, 515))]
+PASS same window, repeated activation, pinned new editor
+dark browse 3 visible (ms, x/y/w/h) [(64.03, (1977, 928, 570, 525))]
+dark browse 4 visible (ms, x/y/w/h) [(39.8, (1977, 282, 570, 620))]
+dark browse 5 visible (ms, x/y/w/h) [(46.35, (1977, 187, 570, 715))]
+dark browse 9 visible (ms, x/y/w/h) [(43.83, (1977, 187, 570, 715))]
+dark new 0 visible (ms, x/y/w/h) [(54.27, (1977, 187, 570, 715))]
+dark recovery 0 visible (ms, x/y/w/h) [(69.39, (1977, 187, 570, 715))]
+light browse 0 visible (ms, x/y/w/h) [(48.52, (1977, 928, 570, 515))]
+light browse 1 visible (ms, x/y/w/h) [(42.91, (1977, 928, 570, 515))]
+light browse 2 visible (ms, x/y/w/h) [(39.94, (1977, 928, 570, 515))]
+PASS same window, repeated activation, pinned new editor
+light browse 3 visible (ms, x/y/w/h) [(57.42, (1977, 928, 570, 525))]
+light browse 4 visible (ms, x/y/w/h) [(36.6, (1977, 282, 570, 620))]
+light browse 5 visible (ms, x/y/w/h) [(54.7, (1977, 187, 570, 715))]
+light browse 9 visible (ms, x/y/w/h) [(34.08, (1977, 187, 570, 715))]
+light new 0 visible (ms, x/y/w/h) [(72.19, (1977, 187, 570, 715))]
+light recovery 0 visible (ms, x/y/w/h) [(50.51, (1977, 187, 570, 715))]
+PASS 18 first visible rectangles matched the settled window

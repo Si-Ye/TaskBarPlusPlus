@@ -1,0 +1,10 @@
+display_route_test.cpp
+[ RUN  ] Synthetic Windows routes.GoodOutputs
+[  OK  ] Synthetic Windows routes.GoodOutputs
+[ RUN  ] Synthetic Windows routes.GuardPower
+[  OK  ] Synthetic Windows routes.GuardPower
+[ RUN  ] Synthetic Windows routes.RejectIndirectOrPartialRoutes
+[  OK  ] Synthetic Windows routes.RejectIndirectOrPartialRoutes
+[ RUN  ] Synthetic Windows routes.RecoveryFromMetadataFailure
+[  OK  ] Synthetic Windows routes.RecoveryFromMetadataFailure
+Synthetic Windows routes: 4 tests, 0 failed, 0 checks failed

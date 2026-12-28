@@ -1,0 +1,13 @@
+host c509eb7f56f2814eb008015e384b1265ebe9a405eb71e27551ced6e37a06dc3c
+PASS embedded fixture (108, 308)
+PASS shell declined first icon registration
+PASS icon retry succeeded without starting monitor or repeating
+PASS widget width 160 (162, 362)
+PASS widget width 290 (292, 492)
+PASS widget width 125 (127, 327)
+PASS 3 collapsed/expanded geometry cycles
+PASS TaskbarCreated message 1
+PASS TaskbarCreated message 2
+PASS TaskbarCreated message 3
+PASS suspend/resume messages, synthetic desktop only
+PASS normal exit

@@ -1,0 +1,25 @@
+== Host: MSBuild TrafficMonitor_Lite.sln [Release (lite)|x64]
+Host build OK
+Helper build OK
+PromptLibrary build OK
+RESULT selftest pass=46 fail=0
+RESULT pass=565 fail=0
+Native Edit: 11 checks, 0 failures
+json_test                          0
+gpu_aggregation_test               0
+hwinfo_test                        0
+client_test                        0
+service_test                       0
+pdh_lazy_test                      0
+pdh_state_test                     0
+gpu_worker_test                    0
+helper --list                      0
+helper --once                      0
+helper serve query+shutdown        0
+ALL TESTS PASSED
+checks=5332 failures=0
+lifecycle handles: 133 -> 133
+plugin isolation: 104 checks, 0 failures
+All selected tests passed
+83 个警告
+0 个错误

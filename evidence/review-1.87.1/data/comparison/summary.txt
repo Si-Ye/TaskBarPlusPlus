@@ -1,0 +1,22 @@
+condition private Win32 desktop and same simulated shell configuration 55f6f83dd783b29f9abbb7265d5230f284c593fc31fe28d06e34862a8e2547a7
+begin official 1 aaf8199c7072500647ce20472b7c2f92ea4db618995d75d669dbcd65e443d159
+PASS official 1 0.05005% private 12.72 MiB processes 1 width 380 height 26
+begin base 1 c3394d8846396ff9dff5ae02bcf0d53b775d4c750a755506bb203e169ec4f111
+PASS base 1 0.04924% private 14.23 MiB processes 1 width 380 height 26
+begin patch 1 32c2ab652f30a2ae1223dcaf301bccc8345f251dcc649e51d32aac443e23f57a
+PASS patch 1 0.02034% private 12.03 MiB processes 1 width 390 height 26
+begin base 2 c3394d8846396ff9dff5ae02bcf0d53b775d4c750a755506bb203e169ec4f111
+PASS base 2 0.05046% private 13.66 MiB processes 1 width 380 height 26
+begin patch 2 32c2ab652f30a2ae1223dcaf301bccc8345f251dcc649e51d32aac443e23f57a
+PASS patch 2 0.02116% private 11.62 MiB processes 1 width 390 height 26
+begin official 2 aaf8199c7072500647ce20472b7c2f92ea4db618995d75d669dbcd65e443d159
+PASS official 2 0.04883% private 12.43 MiB processes 1 width 380 height 26
+begin patch 3 32c2ab652f30a2ae1223dcaf301bccc8345f251dcc649e51d32aac443e23f57a
+PASS patch 3 0.01546% private 11.85 MiB processes 1 width 390 height 26
+begin official 3 aaf8199c7072500647ce20472b7c2f92ea4db618995d75d669dbcd65e443d159
+PASS official 3 0.03337% private 12.89 MiB processes 1 width 380 height 26
+begin base 3 c3394d8846396ff9dff5ae02bcf0d53b775d4c750a755506bb203e169ec4f111
+PASS base 3 0.04069% private 13.97 MiB processes 1 width 380 height 26
+MEDIAN official 0.048828 12.719 44.738 608 13 122 74
+MEDIAN base 0.049235 13.973 46.883 646 14 122 74
+MEDIAN patch 0.020345 11.848 43.352 447 17 121 112

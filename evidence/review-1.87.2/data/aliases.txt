@@ -1,0 +1,3 @@
+PASS same editor for new database opened by alias and real path 1
+PASS same editor for new database opened by alias and real path 2
+PASS same editor for new database opened by alias and real path 3

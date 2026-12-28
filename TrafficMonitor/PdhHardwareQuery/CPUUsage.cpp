@@ -37,6 +37,8 @@ int CCPUUsage::GetCpuUsage(bool use_cpu_time)
     int cpu_usage{};
     if (use_cpu_time)
     {
+        // Switching providers must not retain an unused PDH query.
+        m_pdh_cup_usage_query.Release();
         cpu_usage = GetCpuUsageByGetSystemTimes();
     }
     else
@@ -56,6 +58,16 @@ int CCPUUsage::GetCpuUsage(bool use_cpu_time)
         }
     }
     return cpu_usage;
+}
+
+void CCPUUsage::ReleasePdhQuery()
+{
+    m_pdh_cup_usage_query.Release();
+}
+
+bool CCPUUsage::IsPdhQueryInitialized() const
+{
+    return m_pdh_cup_usage_query.IsInitialized();
 }
 
 int CCPUUsage::GetCpuUsageByGetSystemTimes()

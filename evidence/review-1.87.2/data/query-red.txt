@@ -1,0 +1,14 @@
+[ RUN  ] PDH deterministic.StatusAndNoRetry
+[  OK  ] PDH deterministic.StatusAndNoRetry
+[ RUN  ] PDH deterministic.InvalidArrayInstancesAreExcluded
+[  OK  ] PDH deterministic.InvalidArrayInstancesAreExcluded
+[ RUN  ] PDH deterministic.ReleaseAndReopen
+[  OK  ] PDH deterministic.ReleaseAndReopen
+[ RUN  ] PDH deterministic.DiskSnapshotAndIdentity
+[  OK  ] PDH deterministic.DiskSnapshotAndIdentity
+[ RUN  ] PDH deterministic.SafeGpuDemand
+  FAIL tests\sensors\pdh_state_test.cpp:123: !gpu.IsInitialized()
+  FAIL tests\sensors\pdh_state_test.cpp:129: gpu.Sample(sub) == Warming  (actual 99 vs -2)
+  FAIL tests\sensors\pdh_state_test.cpp:130: opens == closed + 1  (actual 8 vs 9)
+[ FAIL ] PDH deterministic.SafeGpuDemand
+PDH deterministic: 5 tests, 1 failed, 3 checks failed

@@ -1,0 +1,20 @@
+APP_SHA=C509EB7F56F2814EB008015E384B1265EBE9A405EB71E27551CED6E37A06DC3C
+sample=0 handles=569 threads=24 privateMiB=12.15
+modules=98 selectedGpuModules=0 selectedRuntimeModules=0
+ACLineStatus=1
+tray=0,1540..2560,1600 host=2,1548..261,1592 embedded=True visible=True WindowFromPoint=27/27
+UIA visible other buttons=21 intersecting=0
+after UIA visibility=True hits=27 geometry=2,1548..261,1592
+enabled=True middle=#32770 style=54080044 ex=90080 layered=True key=3559768 alpha=0 flags=1 siblingsAbove=0
+shellState=5 trayPoints=49/49 foreground=0 noTarget=0 existingMonitor=-1/27
+direct WM_NCHITTEST HTCLIENT=27/27
+sample=1 handles=569 threads=24 privateMiB=12.15
+modules=98 selectedGpuModules=0 selectedRuntimeModules=0
+ACLineStatus=1
+tray=0,1540..2560,1600 host=2,1548..261,1592 embedded=True visible=True WindowFromPoint=27/27
+UIA visible other buttons=21 intersecting=0
+after UIA visibility=True hits=27 geometry=2,1548..261,1592
+enabled=True middle=#32770 style=54080044 ex=90080 layered=True key=3559768 alpha=0 flags=1 siblingsAbove=0
+shellState=5 trayPoints=49/49 foreground=0 noTarget=0 existingMonitor=-1/27
+direct WM_NCHITTEST HTCLIENT=27/27
+PASS live native window, UIA, system point and direct hit tests

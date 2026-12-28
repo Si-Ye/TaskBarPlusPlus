@@ -1,0 +1,18 @@
+FirstPaintTests.cpp
+dark browse exit=0 created; posted first marker=1
+first=570x515 changes=0 paints=1 children=10 focus=1 firstCloak=0x1 finalCloak=0 firstRGB=0x202020
+
+
+dark new exit=0 created; posted first marker=1
+first=570x715 changes=0 paints=1 children=16 focus=1 firstCloak=0x1 finalCloak=0 firstRGB=0x202020
+
+
+light browse exit=0 created; posted first marker=1
+first=570x515 changes=0 paints=1 children=10 focus=1 firstCloak=0x1 finalCloak=0 firstRGB=0xf3f3f3
+
+
+light new exit=0 created; posted first marker=1
+first=570x715 changes=0 paints=1 children=16 focus=1 firstCloak=0x1 finalCloak=0 firstRGB=0xf3f3f3
+
+
+PASS four synchronous first paints

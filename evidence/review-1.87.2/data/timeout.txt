@@ -1,0 +1,7 @@
+simulated battery GPU 采集  自动保护  电池或节能模式，已暂停
+PASS protected status, no dedicated worker, event retry battery
+simulated unknown_display GPU 采集  自动保护  未确认唯一显卡正直连屏幕，已暂停
+PASS protected status, no dedicated worker, event retry unknown_display
+PASS simulated temporary route failure recovers without an event
+PASS timeout isolated, max WM_NULL 0.000s
+PASS blocked helper pause 0.091s, controlled exit 0.365s

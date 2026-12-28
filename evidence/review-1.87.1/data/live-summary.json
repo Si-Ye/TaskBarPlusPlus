@@ -1,0 +1,114 @@
+{
+  "host_sha256": "32c2ab652f30a2ae1223dcaf301bccc8345f251dcc649e51d32aac443e23f57a",
+  "interval_s": 2.0,
+  "elapsed": 1800.016,
+  "samples": 892,
+  "max_sample_gap_s": 2.063,
+  "cpu_machine_percent": 0.02211,
+  "logical_processors": 32,
+  "power": {
+    "AC": 892
+  },
+  "direct_taskbar_shown": 892,
+  "full_27_hits": 892,
+  "external_occlusion": 0,
+  "in_tray_incomplete_hits": 0,
+  "private": {
+    "first": 13582336,
+    "last": 13369344,
+    "median": 13402112.0,
+    "low": 13332480,
+    "high": 13611008
+  },
+  "working": {
+    "first": 53698560,
+    "last": 53166080,
+    "median": 53182464.0,
+    "low": 53129216,
+    "high": 54419456
+  },
+  "handles": {
+    "first": 562,
+    "last": 550,
+    "median": 553.0,
+    "low": 550,
+    "high": 563
+  },
+  "threads": {
+    "first": 19,
+    "last": 14,
+    "median": 14.0,
+    "low": 14,
+    "high": 19
+  },
+  "gdi": {
+    "first": 121,
+    "last": 121,
+    "median": 121.0,
+    "low": 121,
+    "high": 126
+  },
+  "user": {
+    "first": 117,
+    "last": 116,
+    "median": 116.0,
+    "low": 116,
+    "high": 118
+  },
+  "panels": {
+    "first": 0,
+    "last": 0,
+    "median": 0.0,
+    "low": 0,
+    "high": 0
+  },
+  "helpers": {
+    "first": 0,
+    "last": 0,
+    "median": 0.0,
+    "low": 0,
+    "high": 0
+  },
+  "workers": {
+    "first": 0,
+    "last": 0,
+    "median": 0.0,
+    "low": 0,
+    "high": 0
+  },
+  "group_private": {
+    "first": 13582336,
+    "last": 13369344,
+    "median": 13402112.0,
+    "low": 13332480,
+    "high": 13611008
+  },
+  "group_working": {
+    "first": 53698560,
+    "last": 53166080,
+    "median": 53182464.0,
+    "low": 53129216,
+    "high": 54419456
+  },
+  "group_handles": {
+    "first": 562,
+    "last": 550,
+    "median": 553.0,
+    "low": 550,
+    "high": 563
+  },
+  "group_threads": {
+    "first": 19,
+    "last": 14,
+    "median": 14.0,
+    "low": 14,
+    "high": 19
+  },
+  "read_bytes": 1592332,
+  "write_bytes": 7347855,
+  "reads": 19794,
+  "writes": 43183,
+  "panel_foreground_samples": 0,
+  "search_focused_samples": 0,
+  "settings_foreground_samples": 0
+}

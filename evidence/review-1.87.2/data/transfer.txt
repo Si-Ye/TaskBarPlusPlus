@@ -1,0 +1,10 @@
+PASS synthetic text field
+PASS preserve prior draft during capture
+PASS preserve incoming selection separately
+PASS pinned target initially valid
+PASS invalid activation clears previous destination
+PASS quick capture uses original selection
+focus request for test edit False
+test foreground none
+PASS paste enabled with a valid target
+PASS reject paste without verified foreground

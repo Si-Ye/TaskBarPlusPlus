@@ -1,0 +1,12 @@
+{
+  "ini": "55f6f83dd783b29f9abbb7265d5230f284c593fc31fe28d06e34862a8e2547a7",
+  "binaries": {
+    "official": "aaf8199c7072500647ce20472b7c2f92ea4db618995d75d669dbcd65e443d159",
+    "base": "c3394d8846396ff9dff5ae02bcf0d53b775d4c750a755506bb203e169ec4f111",
+    "patch": "32c2ab652f30a2ae1223dcaf301bccc8345f251dcc649e51d32aac443e23f57a"
+  },
+  "warmup": 30,
+  "duration": 120,
+  "processors": 32,
+  "mode": "private Win32 desktop and same simulated shell"
+}

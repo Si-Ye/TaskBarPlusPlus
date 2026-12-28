@@ -17,8 +17,43 @@ enum DisplayItem
     TDI_TOTAL_SPEED,
     TDI_CPU_FREQ,
     TDI_TODAY_TRAFFIC,
-    TDI_MEMORY_TEMP     //appended at the end: enum values are saved as bits in config.ini
+    TDI_MEMORY_TEMP,
+    // Keep the persisted upstream bit numbers and the optional helper separate.
+    TDI_VRAM_USED, TDI_VRAM_TOTAL, TDI_CPU_POWER, TDI_GPU_POWER,
+    TDI_SENSOR_CPU_TEMP, TDI_SENSOR_GPU_TEMP, TDI_SENSOR_DISK_TEMP, TDI_ACPI_ZONE,
+    TDI_DISK_READ, TDI_DISK_WRITE
 };
+
+enum class ReadingUnit { Memory, Power, Temperature, Throughput };
+struct SensorField
+{
+    DisplayItem item;
+    const char* metric;
+    const wchar_t* title;
+    const wchar_t* label;
+    const wchar_t* key;
+    ReadingUnit unit;
+};
+
+inline constexpr SensorField SensorFields[] = {
+    {TDI_VRAM_USED, "gpu.vram_used_mb", L"已用显存（所有显卡）", L"显存 ", L"vram_used_label", ReadingUnit::Memory},
+    {TDI_VRAM_TOTAL, "gpu.vram_total_mb", L"总显存（所有显卡）", L"总显存 ", L"vram_total_label", ReadingUnit::Memory},
+    {TDI_CPU_POWER, "cpu.power_w", L"CPU 封装功耗", L"CPU ", L"cpu_power_label", ReadingUnit::Power},
+    {TDI_GPU_POWER, "gpu.power_w", L"GPU 整板功耗", L"GPU ", L"gpu_power_label", ReadingUnit::Power},
+    {TDI_SENSOR_CPU_TEMP, "cpu.temperature_c", L"CPU 封装温度", L"CPU ", L"sensor_cpu_label", ReadingUnit::Temperature},
+    {TDI_SENSOR_GPU_TEMP, "gpu.temperature_c", L"GPU 核心温度", L"GPU ", L"sensor_gpu_label", ReadingUnit::Temperature},
+    {TDI_SENSOR_DISK_TEMP, "disk.temperature_c", L"硬盘温度", L"硬盘 ", L"sensor_disk_label", ReadingUnit::Temperature},
+    {TDI_ACPI_ZONE, "thermal.acpi_zone_max_c", L"ACPI 热区最高温度", L"热区 ", L"acpi_zone_label", ReadingUnit::Temperature},
+    {TDI_DISK_READ, "disk.read_bytes_per_sec", L"硬盘读取速度", L"读 ", L"disk_read_label", ReadingUnit::Throughput},
+    {TDI_DISK_WRITE, "disk.write_bytes_per_sec", L"硬盘写入速度", L"写 ", L"disk_write_label", ReadingUnit::Throughput},
+};
+
+inline const SensorField* SensorFieldFor(DisplayItem item)
+{
+    for (const auto& field : SensorFields)
+        if (field.item == item) return &field;
+    return nullptr;
+}
 
 //所有内置显示项目的集合
 const std::set<DisplayItem> AllDisplayItems
@@ -28,6 +63,9 @@ const std::set<DisplayItem> AllDisplayItems
     , TDI_CPU_TEMP, TDI_GPU_TEMP, TDI_HDD_TEMP, TDI_MAIN_BOARD_TEMP, TDI_MEMORY_TEMP
 #endif
     , TDI_HDD_USAGE, TDI_CPU_FREQ, TDI_TOTAL_SPEED, TDI_TODAY_TRAFFIC
+    , TDI_VRAM_USED, TDI_VRAM_TOTAL, TDI_CPU_POWER, TDI_GPU_POWER,
+    TDI_SENSOR_CPU_TEMP, TDI_SENSOR_GPU_TEMP, TDI_SENSOR_DISK_TEMP, TDI_ACPI_ZONE,
+    TDI_DISK_READ, TDI_DISK_WRITE
 };
 
 //显示的项目

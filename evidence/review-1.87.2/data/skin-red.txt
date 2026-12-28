@@ -1,0 +1,3 @@
+PASS visible skin GPU 采集  自动保护  仅插电直连时采集负载  ·  76%
+hidden skin GPU 采集  自动保护  仅插电直连时采集负载  ·  70%
+AssertionError: subscribed while hidden

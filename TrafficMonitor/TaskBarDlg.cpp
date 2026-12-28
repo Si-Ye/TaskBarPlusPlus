@@ -19,6 +19,35 @@
 #include "DXProgrammableCapture.h"
 #endif
 
+namespace
+{
+    constexpr UINT_PTR kPromptClickTimer = 0x7310;
+
+    // Classify the client area, not the extended frame of a maximized
+    // window. A fullscreen application on another display must not hide us.
+    bool ForegroundCoversMonitor(HWND shell, const RECT& monitor)
+    {
+        const HWND active = ::GetForegroundWindow();
+        if (!active || active == shell || active == ::GetDesktopWindow() ||
+            active == ::GetShellWindow() || ::IsIconic(active) || !::IsWindowVisible(active))
+            return false;
+        DWORD owner = 0;
+        ::GetWindowThreadProcessId(active, &owner);
+        if (!owner || owner == ::GetCurrentProcessId()) return false;
+        wchar_t name[80]{};
+        ::GetClassNameW(active, name, _countof(name));
+        if (!_wcsicmp(name, L"WorkerW") || !_wcsicmp(name, L"Progman") ||
+            !_wcsicmp(name, L"Shell_TrayWnd") || !_wcsicmp(name, L"Shell_SecondaryTrayWnd"))
+            return false;
+        RECT area{};
+        if (!::GetClientRect(active, &area) || ::IsRectEmpty(&area)) return false;
+        POINT start{area.left, area.top}, end{area.right, area.bottom};
+        if (!::ClientToScreen(active, &start) || !::ClientToScreen(active, &end)) return false;
+        return start.x <= monitor.left && start.y <= monitor.top &&
+               end.x >= monitor.right && end.y >= monitor.bottom;
+    }
+}
+
 // CTaskBarDlg 对话框
 
 IMPLEMENT_DYNAMIC(CTaskBarDlg, CDialogEx)
@@ -186,7 +215,9 @@ void CTaskBarDlg::ShowInfo(CDC* pDC)
     // 绘制任务栏项目
     for (auto iter = m_item_widths.begin(); iter != m_item_widths.end(); ++iter)
     {
-        CRect item_rect = m_item_rects[*iter];
+        const auto placed = m_item_rects.find(*iter);
+        if (placed == m_item_rects.end()) continue;
+        CRect item_rect = placed->second;
         if (!item_rect.IsRectEmpty())
         {
             if (iter->IsPlugin())
@@ -249,7 +280,7 @@ void CTaskBarDlg::DrawDisplayItem(IDrawCommon& drawer, DisplayItem type, CRect r
             figure_value = theApp.m_memory_usage;
             break;
         case TDI_GPU_USAGE:
-            figure_value = theApp.m_gpu_usage;
+            figure_value = theApp.m_gpu.Value();
             break;
         case TDI_CPU_TEMP:
             figure_value = theApp.m_cpu_temperature;
@@ -285,8 +316,8 @@ void CTaskBarDlg::DrawDisplayItem(IDrawCommon& drawer, DisplayItem type, CRect r
             break;
         }
 
-        if ((type != TDI_UP && type != TDI_DOWN && type != TDI_TOTAL_SPEED) && theApp.m_taskbar_data.show_status_bar
-            || (type == TDI_UP || type == TDI_DOWN || type == TDI_TOTAL_SPEED) && theApp.m_taskbar_data.show_netspeed_figure)
+        const bool speed_item = type == TDI_UP || type == TDI_DOWN || type == TDI_TOTAL_SPEED;
+        if (figure_value >= 0 && (speed_item ? theApp.m_taskbar_data.show_netspeed_figure : theApp.m_taskbar_data.show_status_bar))
         {
             if (theApp.m_taskbar_data.cm_graph_type)
             {
@@ -299,6 +330,23 @@ void CTaskBarDlg::DrawDisplayItem(IDrawCommon& drawer, DisplayItem type, CRect r
             }
         }
     }
+
+    int percent = -1;
+    switch (type)
+    {
+    case TDI_CPU: percent = theApp.m_cpu_usage; break;
+    case TDI_GPU_USAGE: percent = theApp.m_gpu.Value(); break;
+    case TDI_MEMORY: percent = theApp.m_memory_usage; break;
+    case TDI_HDD_USAGE: percent = theApp.m_hdd_usage; break;
+    default: break;
+    }
+    const auto& prefs = theApp.m_taskbar_data;
+    bool warning = prefs.usage_alert > 0 && percent >= prefs.usage_alert;
+    if (const auto* field = SensorFieldFor(type))
+        if (field->unit == ReadingUnit::Temperature && prefs.temperature_alert > 0)
+            warning = theApp.SensorNumber(*field) >= prefs.temperature_alert;
+    if (warning)
+        text_color = CWindowsSettingHelper::IsWindows10LightTheme() ? RGB(183, 54, 0) : RGB(255, 178, 112);
 
     //绘制标签
     if (label_width > 0)
@@ -515,7 +563,7 @@ bool CTaskBarDlg::AdjustWindowPos(bool force_adjust)
     AdjustTaskbarWndPos(force_adjust);
 
     //如果窗口没有被成功嵌入到任务栏，窗口移动到了基于屏幕左上角的绝对位置，则修正窗口的位置
-    if (m_connot_insert_to_task_bar)
+    if (m_connot_insert_to_task_bar && !m_safe_layout_active)
     {
         CRect rc_parent;
         ::GetWindowRect(GetParentHwnd(), rc_parent);
@@ -631,6 +679,7 @@ UINT CTaskBarDlg::GetDPI() const
 void CTaskBarDlg::SetDPI(UINT dpi)
 {
     m_taskbar_dpi = dpi;
+    theApp.CacheTaskbarDpi(static_cast<int>(dpi));
 }
 
 UINT CTaskBarDlg::DPI(UINT pixel) const
@@ -744,9 +793,10 @@ CString CTaskBarDlg::GetMouseTipsInfo()
         tip_info += temp;
     }
 
-    if (!IsItemShow(TDI_GPU_USAGE) && theApp.m_gpu_usage >= 0)
+    const int gpu = theApp.m_gpu.Value();
+    if (!IsItemShow(TDI_GPU_USAGE) && gpu >= 0)
     {
-        temp.Format(_T("\r\n%s: %d %%"), CCommon::LoadText(IDS_GPU_USAGE), theApp.m_gpu_usage);
+        temp.Format(_T("\r\n%s: %d %%"), CCommon::LoadText(IDS_GPU_USAGE), gpu);
         tip_info += temp;
     }
 
@@ -790,9 +840,23 @@ CString CTaskBarDlg::GetMouseTipsInfo()
     temp.Format(_T("\r\n%s: %s"), CCommon::LoadText(IDS_SYSTEM_UPTIME), CCommon::GetSystemUpTimeString().GetString());
     tip_info += temp;
 
+    if (IsItemShow(TDI_GPU_USAGE))
+    {
+        tip_info += L"\r\nGPU · ";
+        tip_info += theApp.GpuState();
+        if (gpu >= 0 && theApp.m_module_data.gpu_auto_enabled)
+            tip_info += L" · 直连显卡最忙引擎";
+    }
+    for (const auto& field : SensorFields)
+    {
+        if (!IsItemShow(field.item)) continue;
+        temp.Format(L"\r\n%s · %s", field.title, theApp.SensorState(field).GetString());
+        tip_info += temp;
+    }
     //添加插件项目的鼠标提示
     tip_info += theApp.GetPlauginTooltipInfo().c_str();
 
+    CCommon::TruncateToolTipText(tip_info);
     return tip_info;
 }
 
@@ -810,20 +874,301 @@ void CTaskBarDlg::SetTextFont()
 void CTaskBarDlg::ApplySettings()
 {
     SetTextFont();
+    m_safe_layout_active = false;       //按最新配置重新评估布局引擎
     CalculateWindowSize();
+}
+
+bool CTaskBarDlg::SafeLayoutEnabled() const
+{
+    return theApp.m_taskbar_data.taskbar_layout_engine
+        && theApp.IsWindows11Taskbar()
+        && !theApp.m_win_version.IsWine();
+}
+
+bool CTaskBarDlg::IsTaskbarGeometryVisible() const
+{
+    if (m_render_paused)
+        return false;
+    if (m_hTaskbar == NULL || !::IsWindow(m_hTaskbar) || !::IsWindowVisible(m_hTaskbar))
+        return false;
+    if (m_rcTaskbar.IsRectEmpty())
+        return false;
+
+    HMONITOR hmon = ::MonitorFromWindow(m_hTaskbar, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO mi{};
+    mi.cbSize = sizeof(mi);
+    if (hmon != NULL && ::GetMonitorInfoW(hmon, &mi))
+    {
+        CRect inter;
+        if (!inter.IntersectRect(&m_rcTaskbar, &mi.rcMonitor))
+            return false;
+        //自动隐藏后任务栏只剩很细的一条或已移出屏幕（按 DPI 容差）
+        if (inter.Height() < DPI(4) || inter.Width() < DPI(16))
+            return false;
+        if (ForegroundCoversMonitor(m_hTaskbar, mi.rcMonitor))
+            return false;
+    }
+
+    // Shell notification state may synchronously message Explorer. The UIA
+    // worker handles presentation mode; local client bounds cover fullscreen.
+    return true;
+}
+
+taskbar_core::PlacementOptions CTaskBarDlg::BuildSafeLayoutOptions(const taskbar_core::TaskbarGeometry& geometry) const
+{
+    const auto& data = theApp.m_taskbar_data;
+    taskbar_core::PlacementOptions o;
+    o.item_space = DPI(max(0, data.item_space));
+    o.vertical_margin = DPI(max(0, data.vertical_margin));
+    o.edge_gap = DPI(2);
+    o.notify_overlap = 0;
+    o.single_row_height = TASKBAR_WND_HEIGHT * 2 / 3;
+    o.multi_row_height = TASKBAR_WND_HEIGHT;
+    if (m_text_height > 0)
+        o.min_row_height = m_text_height + DPI(2);
+    o.max_rows = data.taskbar_max_rows;
+    if (o.max_rows < 2)
+        o.max_rows = 2;
+    if (o.max_rows > 3)
+        o.max_rows = 3;
+    if (data.horizontal_arrange)
+        o.max_rows = 1;     //水平单行排列保持原单行行为
+    o.min_items = data.taskbar_min_items;
+    if (o.min_items < 1)
+        o.min_items = 1;
+    if (o.min_items > 32)
+        o.min_items = 32;
+    o.expand_margin = DPI(8);
+    o.show_stable_ticks = data.taskbar_show_stable_ticks;
+    if (o.show_stable_ticks < 1)
+        o.show_stable_ticks = 1;
+    if (o.show_stable_ticks > 50)
+        o.show_stable_ticks = 50;
+    o.compress_spacing = data.taskbar_compress_spacing;
+    o.prefer_left = data.tbar_wnd_on_left;
+    o.snap = data.tbar_wnd_snap;
+    o.avoid_widgets = data.avoid_overlap_with_widgets;
+    o.horizontal_arrange = data.horizontal_arrange;
+    o.offset_left = DPI(data.window_offset_left);
+    o.offset_top = DPI(data.window_offset_top);
+
+    //与旧逻辑一致的左右安全区
+    o.left_safe_space = DPI(2);
+    if (geometry.widgets_shown && (!geometry.occupied_valid || geometry.only_start_side))
+        o.left_safe_space += DPI(max(0, data.taskbar_left_space_win11));
+    o.right_safe_space = geometry.occupied_valid ? 0 : DPI(m_is_secondary_display ? 88 : max(0, data.taskbar_right_space_win11));
+    o.apps_reserve = 0;
+    return o;
+}
+
+unsigned CTaskBarDlg::VisibleItemMask() const
+{
+    if (m_render_paused || m_layout_hidden || !::IsWindowVisible(m_hWnd)) return 0;
+    unsigned mask{};
+    for (const auto& [item, cell] : m_item_rects)
+    {
+        if (item.IsPlugin() || cell.IsRectEmpty()) continue;
+        const unsigned index = static_cast<unsigned>(item.ItemType());
+        if (index < 32 && theApp.m_taskbar_data.display_item.Contains(item.ItemType()))
+            mask |= 1u << index;
+    }
+    return mask;
+}
+
+void CTaskBarDlg::PauseRendering(bool pause)
+{
+    if (m_render_paused == pause) return;
+    m_render_paused = pause;
+    if (pause)
+    {
+        KillTimer(kPromptClickTimer);
+        KillTimer(TASKBAR_TIMER);
+        m_skip_click_after_double = false;
+        if (SafeLayoutEnabled()) HideForSafeLayout();
+    }
+    else
+    {
+        SetTimer(TASKBAR_TIMER, 1000, nullptr);
+        AdjustWindowPos(true);
+    }
+}
+
+void CTaskBarDlg::HideForSafeLayout()
+{
+    m_layout_hidden = true;
+    m_rect.SetRectEmpty();
+    m_item_rects.clear();
+    m_window_width = 0;
+    m_window_height = 0;
+    if (IsWindow(GetSafeHwnd()) && ::IsWindowVisible(GetSafeHwnd()))
+        ::ShowWindow(GetSafeHwnd(), SW_HIDE);
+}
+
+void CTaskBarDlg::ShowForSafeLayout()
+{
+    m_layout_hidden = false;
+    if (IsWindow(GetSafeHwnd()) && !::IsWindowVisible(GetSafeHwnd()))
+        ::ShowWindow(GetSafeHwnd(), SW_SHOWNOACTIVATE);
+}
+
+bool CTaskBarDlg::ApplySafeLayout(bool force_refresh)
+{
+    m_safe_layout_active = false;
+    if (!SafeLayoutEnabled())
+        return false;
+    //竖置任务栏（任务栏在屏幕左右两侧）暂保持原逻辑
+    if (!m_taskbar_on_top_or_bottom)
+        return false;
+    if (GetSafeHwnd() == NULL || !::IsWindow(GetSafeHwnd()))
+        return false;
+
+    m_embed_retry.base_delay_ms = max(100, theApp.m_taskbar_data.taskbar_retry_base_ms);
+    m_embed_retry.max_delay_ms = max(m_embed_retry.base_delay_ms, theApp.m_taskbar_data.taskbar_retry_max_ms);
+
+    //1. 嵌入状态检查：保留 SetParent 重试与退避，失败则隐藏窗口，不破坏任务栏窗口
+    const HWND parent = GetParentHwnd();
+    const bool parent_alive = parent != NULL && ::IsWindow(parent);
+    bool embedded = parent_alive && ::GetAncestor(GetSafeHwnd(), GA_PARENT) == parent;
+    if (embedded)
+    {
+        m_connot_insert_to_task_bar = false;
+        m_embed_retry.OnSuccess();
+    }
+    const uint64_t now = ::GetTickCount64();
+    if (!embedded)
+    {
+        //未嵌入时 parent_visible/probe_valid/layout_visible 不影响决策（DecideEmbedAction 只返回 Reembed/Hide）
+        taskbar_core::EmbedContext ctx;
+        ctx.window_alive = true;
+        ctx.parent_alive = parent_alive;
+        ctx.embedded = false;
+        const taskbar_core::EmbedAction action = taskbar_core::DecideEmbedAction(ctx, m_embed_retry.CanAttempt(now));
+        if (action == taskbar_core::EmbedAction::Reembed && parent_alive)
+        {
+            ModifyStyle(WS_POPUP, WS_CHILD);
+            ::SetParent(GetSafeHwnd(), parent);
+            if (::GetAncestor(GetSafeHwnd(), GA_PARENT) == parent)
+            {
+                m_embed_retry.OnSuccess();
+                m_connot_insert_to_task_bar = false;
+                embedded = true;
+            }
+            else
+            {
+                m_embed_retry.OnFailure(now);
+                if (m_embed_retry.attempt >= 5)
+                    m_connot_insert_to_task_bar = true;     //交回宿主每10秒重开任务栏窗口的机制
+            }
+        }
+        if (!embedded)
+        {
+            if (!parent_alive)
+                m_connot_insert_to_task_bar = true;         //任务栏句柄失效，交回宿主重开
+            HideForSafeLayout();
+            m_safe_layout_active = true;
+            return true;
+        }
+    }
+
+    //2. 可见性检查不依赖探测成功，首次失败也不能绕过全屏/自动隐藏。
+    if (!IsTaskbarGeometryVisible())
+    {
+        HideForSafeLayout();
+        m_safe_layout_active = true;
+        return true;
+    }
+
+    //3. 无可验证几何时隐藏并保留重试入口；不能退回不受容量约束的旧布局。
+    taskbar_core::TaskbarGeometry geometry;
+    if (!ProbeTaskbarGeometry(force_refresh, geometry))
+    {
+        HideForSafeLayout();
+        m_safe_layout_active = true;
+        return true;
+    }
+
+    //4. 计算布局
+    if (m_item_widths.empty())
+    {
+        HideForSafeLayout();
+        m_safe_layout_active = true;
+        return true;
+    }
+    std::vector<taskbar_core::LayoutItem> items;
+    items.reserve(m_item_widths.size());
+    for (const auto& iw : m_item_widths)
+    {
+        taskbar_core::LayoutItem item;
+        item.label_width = iw.item_width.label_width;
+        item.value_width = iw.item_width.value_width;
+        item.double_line_exclusive = iw.IsDoubleLineExclusive();
+        items.push_back(item);
+    }
+    const taskbar_core::PlacementOptions options = BuildSafeLayoutOptions(geometry);
+    const taskbar_core::LayoutResult result = taskbar_core::ComputeLayout(geometry, items, options, m_layout_state);
+    m_layout_state = result.next_state;
+    if (result.status == taskbar_core::LayoutStatus::InvalidInput)
+    {
+        HideForSafeLayout();
+        m_safe_layout_active = true;
+        return true;
+    }
+    if (!result.visible)
+    {
+        HideForSafeLayout();
+        m_safe_layout_active = true;
+        return true;
+    }
+
+    //5. 应用布局结果
+    m_item_rects.clear();
+    for (const auto& cell : result.cells)
+    {
+        if (cell.index < 0 || cell.index >= static_cast<int>(m_item_widths.size()))
+            continue;
+        auto& iw = m_item_widths[cell.index];
+        iw.is_double_line = cell.vertical;
+        m_item_rects[iw] = CRect(cell.left, cell.top, cell.right, cell.bottom);
+    }
+    m_window_width = result.window_width;
+    m_window_height = result.window_height;
+    m_rect.SetRect(result.window_left, result.window_top,
+        result.window_left + result.window_width, result.window_top + result.window_height);
+    if (m_layout_hidden || force_refresh || m_rect != m_last_placement || IsWndRectChangedInParent())
+    {
+        MoveWindow(m_rect);
+        UpdateLastWndRectInParent();
+        m_last_placement = m_rect;
+        Invalidate(FALSE);
+    }
+    ShowForSafeLayout();
+    m_safe_layout_active = true;
+    return true;
 }
 
 void CTaskBarDlg::CalculateWindowSize()
 {
     bool horizontal_arrange = theApp.m_taskbar_data.horizontal_arrange && m_taskbar_on_top_or_bottom;
-    if (theApp.m_taskbar_data.display_item.IsEmpty() && theApp.m_taskbar_data.plugin_display_item.data().empty())
-        theApp.m_taskbar_data.display_item.Add(TDI_UP);        //至少显示一项
+    if (theApp.m_taskbar_data.display_item.IsEmpty())
+    {
+        // Keep plugin IDs for a later restart if a DLL is temporarily absent.
+        const auto& selected = theApp.m_taskbar_data.plugin_display_item.data();
+        if (std::none_of(selected.begin(), selected.end(), [](const std::wstring& id) {
+            return theApp.m_plugins.GetItemById(id) != nullptr;
+        }))
+            theApp.m_taskbar_data.display_item.Add(TDI_UP);
+    }
 
     m_item_widths.clear();
     //显示项目的宽度
     std::map<CommonDisplayItem, ItemWidth> item_widths;
 
-    m_pDC->SelectObject(&m_font);
+    // GetDC() returns a temporary MFC wrapper. It is unsafe to reuse across
+    // messages and keeps the previous font selected until the DC is released.
+    CClientDC measure(this);
+    auto* previous_font = measure.SelectObject(&m_font);
+    TEXTMETRIC metrics{};
+    m_text_height = measure.GetTextMetrics(&metrics) ? metrics.tmHeight : 0;
     //计算标签和数值的宽度
     //const auto& item_map = theApp.m_taskbar_data.disp_str.GetAllItems();
     for (auto iter = theApp.m_plugins.AllDisplayItemsWithPlugins().begin(); iter != theApp.m_plugins.AllDisplayItemsWithPlugins().end(); ++iter)
@@ -840,26 +1185,35 @@ void CTaskBarDlg::CalculateWindowSize()
                 if (plugin->IsCustomDraw())
                 {
                     label_width = 0;
-                    value_width = theApp.m_plugins.GetItemWidth(plugin, m_pDC);
+                    value_width = theApp.m_plugins.GetItemWidth(plugin, &measure);
                 }
                 else
                 {
                     CString lable_text = theApp.m_taskbar_data.disp_str.GetConst(plugin).c_str();
-                    label_width = m_pDC->GetTextExtent(lable_text).cx;
-                    value_width = m_pDC->GetTextExtent(plugin->GetItemValueSampleText()).cx;
+                    label_width = measure.GetTextExtent(lable_text).cx;
+                    value_width = measure.GetTextExtent(plugin->GetItemValueSampleText()).cx;
                 }
             }
         }
         else
         {
             //标签宽度
-            item_widths[*iter].label_width = m_pDC->GetTextExtent(theApp.m_taskbar_data.disp_str.GetConst(*iter).c_str()).cx;
+            item_widths[*iter].label_width = measure.GetTextExtent(theApp.m_taskbar_data.disp_str.GetConst(*iter).c_str()).cx;
             //数值宽度
             CString sample_str = iter->GetItemValueSampleText(false);
-            item_widths[*iter].value_width = m_pDC->GetTextExtent(sample_str).cx;
+            item_widths[*iter].value_width = measure.GetTextExtent(sample_str).cx;
+            if (iter->ItemType() == TDI_GPU_USAGE)
+            {
+                // Reserve a stable column even for narrow fonts / hidden units.
+                auto& width = item_widths[*iter].value_width;
+                width = (std::max<int>)(width, (std::max)(measure.GetTextExtent(L"保护").cx,
+                                                     measure.GetTextExtent(L"Safe").cx));
+            }
         }
     }
 
+    if (previous_font)
+        measure.SelectObject(previous_font);
     auto item_order{ theApp.m_taskbar_data.item_order.GetAllDisplayItemsWithOrder() };
     for (const auto& item : item_order)
     {
@@ -870,6 +1224,10 @@ void CTaskBarDlg::CalculateWindowSize()
             m_item_widths.push_back(width_info);
         }
     }
+
+    //安全布局接管时窗口几何由 TaskbarCore 计算，这里只更新项目宽度
+    if (SafeLayoutEnabled() && m_safe_layout_active)
+        return;
 
     int item_count = static_cast<int>(m_item_widths.size());
 
@@ -1074,8 +1432,6 @@ BOOL CTaskBarDlg::OnInitDialog()
     //设置隐藏任务栏图标
     ModifyStyleEx(0, WS_EX_TOOLWINDOW);
 
-    m_pDC = GetDC();
-
     m_hTaskbar = FindTaskbarHandle(m_is_secondary_display); //查找任务栏的句柄
     if (!::GetWindowRect(m_hTaskbar, m_rcTaskbar))   //获得任务栏的矩形区域
         m_rcTaskbar.SetRectEmpty();
@@ -1084,7 +1440,15 @@ BOOL CTaskBarDlg::OnInitDialog()
     ApplyWindowTransparentColor();
 
     InitTaskbarWnd();
+    if (SafeLayoutEnabled())
+        ModifyStyle(WS_POPUP, WS_CHILD);
     m_connot_insert_to_task_bar = !(::SetParent(this->m_hWnd, GetParentHwnd())); //把程序窗口设置成任务栏的子窗口
+    if (SafeLayoutEnabled() && (m_hTaskbar == NULL || !::IsWindow(m_hTaskbar)))
+    {
+        //任务栏不存在：交给宿主重试机制，并先隐藏避免出现在桌面左上角
+        m_connot_insert_to_task_bar = true;
+        HideForSafeLayout();
+    }
 
     //根据已经确定的任务栏最小化窗口区域得到屏幕并获得所在屏幕的DPI（Windows 8.1及其以上）
     if (theApp.m_win_version.IsWindows8Point1OrLater())
@@ -1102,7 +1466,6 @@ BOOL CTaskBarDlg::OnInitDialog()
 
     //设置字体
     SetTextFont();
-    m_pDC->SelectObject(&m_font);
 
     CheckTaskbarOnTopOrBottom();
     CalculateWindowSize();
@@ -1151,6 +1514,8 @@ void CTaskBarDlg::OnCancel()
 
 void CTaskBarDlg::OnRButtonUp(UINT nFlags, CPoint point)
 {
+    KillTimer(kPromptClickTimer);
+    theApp.RememberPromptTarget();
     // TODO: 在此添加消息处理程序代码和/或调用默认值
     m_menu_popuped = true;
     m_tool_tips.Pop();
@@ -1279,6 +1644,8 @@ void CTaskBarDlg::OnMouseMove(UINT nFlags, CPoint point)
 
 void CTaskBarDlg::OnLButtonDblClk(UINT nFlags, CPoint point)
 {
+    KillTimer(kPromptClickTimer);
+    m_skip_click_after_double = true;
     // TODO: 在此添加消息处理程序代码和/或调用默认值
     if (CheckClickedItem(point) && m_clicked_item.IsPlugin() && m_clicked_item.PluginItem() != nullptr)
     {
@@ -1317,9 +1684,17 @@ void CTaskBarDlg::OnLButtonDblClk(UINT nFlags, CPoint point)
 
 void CTaskBarDlg::OnTimer(UINT_PTR nIDEvent)
 {
+    if (nIDEvent == kPromptClickTimer)
+    {
+        KillTimer(kPromptClickTimer);
+        if (theApp.m_module_data.click_opens_prompts && !m_menu_popuped && !m_layout_hidden)
+            PostMessage(WM_COMMAND, ID_PROMPT_LIBRARY_OPEN);
+        return;
+    }
     // TODO: 在此添加消息处理程序代码和/或调用默认值
     if (nIDEvent == TASKBAR_TIMER)
     {
+        if (m_render_paused || m_layout_hidden) return;
         if (m_menu_popuped)     //显示了右键菜单时，不显示鼠标提示
         {
             m_tool_tips.Pop();
@@ -1366,8 +1741,18 @@ BOOL CTaskBarDlg::OnCommand(WPARAM wParam, LPARAM lParam)
                 plugin->OnPluginCommand(index, (void*)GetSafeHwnd(), nullptr);
             }
         }
+        return TRUE;
     }
 
+    // Explorer is the new parent of WS_CHILD. Route commands to our controller.
+    // A posted command can safely close or recreate this dialog after the menu unwinds.
+    if (lParam == 0 && uMsg >= 32768 && theApp.m_pMainWnd)
+    {
+        if (uMsg >= ID_SHOW_PLUGIN_ITEM_START && uMsg <= ID_SHOW_PLUGIN_ITEM_MAX)
+            return TRUE;
+        ::PostMessage(theApp.m_pMainWnd->GetSafeHwnd(), WM_COMMAND, wParam, 0);
+        return TRUE;
+    }
     return CDialogEx::OnCommand(wParam, lParam);
 }
 
@@ -1516,6 +1901,11 @@ void CTaskBarDlg::OnClose()
 
 void CTaskBarDlg::OnLButtonUp(UINT nFlags, CPoint point)
 {
+    if (m_skip_click_after_double)
+    {
+        m_skip_click_after_double = false;
+        return;
+    }
     // TODO: 在此添加消息处理程序代码和/或调用默认值
     if (CheckClickedItem(point) && m_clicked_item.IsPlugin() && m_clicked_item.PluginItem() != nullptr)
     {
@@ -1527,6 +1917,12 @@ void CTaskBarDlg::OnLButtonUp(UINT nFlags, CPoint point)
         }
     }
 
+    else if (theApp.m_module_data.click_opens_prompts)
+    {
+        // Keep the user's configured double-click action independent of single click.
+        theApp.RememberPromptTarget();
+        SetTimer(kPromptClickTimer, GetDoubleClickTime(), nullptr);
+    }
     CDialogEx::OnLButtonUp(nFlags, point);
 }
 

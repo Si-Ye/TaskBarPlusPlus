@@ -1,0 +1,26 @@
+host 32c2ab652f30a2ae1223dcaf301bccc8345f251dcc649e51d32aac443e23f57a
+PASS embedded fixture (108, 399)
+PASS visible metric subscribes to one independent helper
+Pre-notification WM_NULL reply 0.000s
+TaskbarCreated reply 0.000s; max WM_NULL 0.000s
+PASS responsive controller during delayed shell
+PASS widget width 160 (162, 453)
+PASS widget width 290 (292, 583)
+PASS widget width 125 (127, 418)
+PASS 3 collapsed/expanded geometry cycles
+PASS simulated WTS lock, power notifications while locked and unlock
+PASS click, menu, double click, settings 1
+PASS click, menu, double click, settings 2
+PASS click, menu, double click, settings 3
+PASS click, menu, double click, settings 4
+PASS click, menu, double click, settings 5
+PASS click, menu, double click, settings 6
+PASS click, menu, double click, settings 7
+PASS click, menu, double click, settings 8
+PASS click, menu, double click, settings 9
+PASS click, menu, double click, settings 10
+PASS TaskbarCreated message 1
+PASS TaskbarCreated message 2
+PASS TaskbarCreated message 3
+PASS suspend/resume messages, synthetic desktop only
+PASS normal exit

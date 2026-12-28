@@ -1,0 +1,8 @@
+dark browse exit=1 created; posted first marker=1
+first=570x715 changes=2 paints=0 children=0 focus=1 firstCloak=0xffffffff finalCloak=0 firstRGB=0xffffffff
+dark new exit=1 created; posted first marker=1
+first=570x715 changes=0 paints=0 children=0 focus=1 firstCloak=0xffffffff finalCloak=0 firstRGB=0xffffffff
+light browse exit=1 created; posted first marker=1
+first=570x715 changes=2 paints=0 children=0 focus=1 firstCloak=0xffffffff finalCloak=0 firstRGB=0xffffffff
+light new exit=1 created; posted first marker=1
+first=570x715 changes=0 paints=0 children=0 focus=1 firstCloak=0xffffffff finalCloak=0 firstRGB=0xffffffff

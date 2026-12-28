@@ -1,0 +1,5 @@
+[ RUN  ] GPU worker.RebuildOnFormatFailure
+[  OK  ] GPU worker.RebuildOnFormatFailure
+[ RUN  ] GPU worker.RecoverWithoutPowerEvent
+[  OK  ] GPU worker.RecoverWithoutPowerEvent
+GPU worker: 2 tests, 0 failed, 0 checks failed

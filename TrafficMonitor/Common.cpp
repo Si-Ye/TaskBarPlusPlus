@@ -708,18 +708,15 @@ wstring CCommon::GetTemplateDir()
 wstring CCommon::GetAppDataConfigDir()
 {
     LPITEMIDLIST ppidl;
-    TCHAR pszAppDataPath[MAX_PATH];
+    TCHAR pszAppDataPath[MAX_PATH]{};
     if (SHGetSpecialFolderLocation(NULL, CSIDL_APPDATA, &ppidl) == S_OK)
     {
         SHGetPathFromIDList(ppidl, pszAppDataPath);
         CoTaskMemFree(ppidl);
     }
     wstring app_data_path{ pszAppDataPath };        //获取到C:/User/用户名/AppData/Roaming路径
-    CreateDirectory(app_data_path.c_str(), NULL);       //如果Roaming不存在，则创建它
-    app_data_path += L"\\TrafficMonitor\\";
-    CreateDirectory(app_data_path.c_str(), NULL);       //如果C:/User/用户名/AppData/Roaming/TrafficMonitor不存在，则创建它
-
-    return app_data_path;
+    if (app_data_path.empty()) return GetModuleDir();
+    return app_data_path + L"\\TaskBarPlusPlus\\";
 }
 
 void CCommon::DrawWindowText(CDC* pDC, CRect rect, LPCTSTR lpszString, COLORREF color, COLORREF back_color)
@@ -900,6 +897,20 @@ void CCommon::SetRect(CRect& rect, int x, int y, int width, int height)
     rect.top = y;
     rect.right = x + width;
     rect.bottom = y + height;
+}
+
+void CCommon::TruncateToolTipText(CString& text)
+{
+    //MFC的CToolTipCtrl::UpdateTipText限制文本长度不能超过1024个UTF-16代码单元
+    constexpr int max_length = 1024;
+    if (text.GetLength() <= max_length)
+        return;
+
+    int length = max_length - 3;
+    if (IS_HIGH_SURROGATE(text[length - 1]))  //避免截断UTF-16代理对
+        --length;
+    text.Truncate(length);
+    text += _T("...");
 }
 
 CString CCommon::LoadText(const wchar_t* id, LPCTSTR back_str)

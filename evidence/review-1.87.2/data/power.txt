@@ -1,0 +1,4 @@
+display w/h/dpi [(2560, 1600, 120)] appbar 0 preferences {'TaskbarAl': 'default', 'TaskbarDa': 0, 'MMTaskbarEnabled': 'default'} companions ['TranslucentTB', 'Wallpaper Engine']
+Active source/target adapter vendors [('NVIDIA', 'NVIDIA')]
+{'seconds': 0.0, 'power': 'AC', 'other-1': 'D0', 'other-2': 'D0', 'other-3': 'D0', 'NVIDIA-4': 'D0', 'host': 1, 'helper': 1, 'panel': 0}
+{'seconds': 90.078, 'power': 'AC', 'other-1': 'D0', 'other-2': 'D0', 'other-3': 'D0', 'NVIDIA-4': 'D0', 'host': 1, 'helper': 1, 'panel': 0}

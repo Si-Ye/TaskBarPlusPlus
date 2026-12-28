@@ -18,10 +18,12 @@ CommonDisplayItem::CommonDisplayItem(IPluginItem* item)
 
 bool CommonDisplayItem::operator<(const CommonDisplayItem& item) const
 {
+    // Older Lite profiles store order and colors by index. Append new items
+    // after legacy plugins so their saved positions remain meaningful.
     if (is_plugin && !item.is_plugin)
-        return false;
+        return item.item_type >= TDI_VRAM_USED;
     else if (!is_plugin && item.is_plugin)
-        return true;
+        return item_type < TDI_VRAM_USED;
     else if (!is_plugin)
         return item_type < item.item_type;
     else
@@ -55,6 +57,8 @@ IPluginItem* CommonDisplayItem::PluginItem() const
 
 CString CommonDisplayItem::GetItemName() const
 {
+    if (!is_plugin)
+        if (const auto* field = SensorFieldFor(item_type)) return field->title;
     if (is_plugin)
     {
         if (plugin_item != nullptr)
@@ -90,6 +94,8 @@ CString CommonDisplayItem::GetItemName() const
 
 std::wstring CommonDisplayItem::DefaultString(bool is_main_window) const
 {
+    if (!is_plugin)
+        if (const auto* field = SensorFieldFor(item_type)) return field->label;
     std::wstring default_text;
     if (is_plugin)
     {
@@ -159,6 +165,8 @@ std::wstring CommonDisplayItem::DefaultString(bool is_main_window) const
 
 const wchar_t* CommonDisplayItem::GetItemIniKeyName() const
 {
+    if (!is_plugin)
+        if (const auto* field = SensorFieldFor(item_type)) return field->key;
     if (is_plugin)
     {
         return plugin_item->GetItemId();
@@ -189,6 +197,8 @@ const wchar_t* CommonDisplayItem::GetItemIniKeyName() const
 
 CString CommonDisplayItem::GetItemValueText(bool is_main_window) const
 {
+    if (!is_plugin)
+        if (const auto* field = SensorFieldFor(item_type)) return theApp.SensorText(*field);
     if (is_plugin)
     {
         return plugin_item->GetItemValueText();
@@ -250,9 +260,11 @@ CString CommonDisplayItem::GetItemValueText(bool is_main_window) const
                 str_value = CCommon::UsageToString(theApp.m_memory_usage, *cfg_data);
             break;
         //显卡利用率
-        case TDI_GPU_USAGE:
-            str_value = CCommon::UsageToString(theApp.m_gpu_usage, *cfg_data);
+        case TDI_GPU_USAGE: {
+            const int gpu = theApp.m_gpu.Value();
+            str_value = gpu < 0 ? theApp.GpuState(true) : CCommon::UsageToString(gpu, *cfg_data);
             break;
+        }
         //硬盘利用率
         case TDI_HDD_USAGE:
             str_value = CCommon::UsageToString(theApp.m_hdd_usage, *cfg_data);
@@ -293,6 +305,19 @@ CString CommonDisplayItem::GetItemValueText(bool is_main_window) const
 
 CString CommonDisplayItem::GetItemValueSampleText(bool is_main_window) const
 {
+    if (!is_plugin)
+    {
+        if (const auto* field = SensorFieldFor(item_type))
+        {
+            switch (field->unit)
+            {
+            case ReadingUnit::Memory: return L"888.8 GiB";
+            case ReadingUnit::Power: return L"888.8 W";
+            case ReadingUnit::Temperature: return L"108 °C";
+            case ReadingUnit::Throughput: return L"888.8 MB/s";
+            }
+        }
+    }
     if (is_plugin)
     {
         return plugin_item->GetItemValueSampleText();

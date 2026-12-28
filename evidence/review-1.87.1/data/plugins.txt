@@ -1,0 +1,10 @@
+TrafficMonitor.exe 32c2ab652f30a2ae1223dcaf301bccc8345f251dcc649e51d32aac443e23f57a
+TrafficMonitorSensors.exe 469699f3fba08d7ac2921ac2a76c70c8ecdf6677d656caa9fb8331e544d4a1be
+PromptLibrary.exe 40af30d51d5f870e07b331e783df741553e06132eca7d19f5af136a6b47e23f6
+PASS host and demo survive crashing/hung plugins
+PASS isolated plugins restart cycle 1
+PASS isolated plugins restart cycle 2
+PASS isolated plugins restart cycle 3
+PASS isolated plugins restart cycle 4
+group isolated-demo TrafficMonitor.exe, TrafficMonitor.exe
+isolated-demo: 2 processes, 20.69s, cpu=0.0142%, private=17.50 MiB, ws=66.92 MiB, handles=806->799, threads=27

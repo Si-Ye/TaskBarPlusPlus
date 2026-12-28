@@ -1,0 +1,9 @@
+[ RUN  ] gpu aggregation.SeparatePhysicalEngines
+[  OK  ] gpu aggregation.SeparatePhysicalEngines
+[ RUN  ] gpu aggregation.InvalidAndClamp
+[  OK  ] gpu aggregation.InvalidAndClamp
+[ RUN  ] gpu aggregation.DirectOutputOnly
+[  OK  ] gpu aggregation.DirectOutputOnly
+[ RUN  ] gpu aggregation.WholeMachineMemory
+[  OK  ] gpu aggregation.WholeMachineMemory
+gpu aggregation: 4 tests, 0 failed, 0 checks failed

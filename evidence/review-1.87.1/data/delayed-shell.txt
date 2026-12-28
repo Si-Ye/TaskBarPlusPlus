@@ -1,0 +1,14 @@
+host 32c2ab652f30a2ae1223dcaf301bccc8345f251dcc649e51d32aac443e23f57a
+PASS embedded fixture (108, 308)
+Pre-notification WM_NULL reply 0.000s
+TaskbarCreated reply 0.000s; max WM_NULL 0.000s
+PASS responsive controller during delayed shell
+PASS widget width 160 (162, 362)
+PASS widget width 290 (292, 492)
+PASS widget width 125 (127, 327)
+PASS 3 collapsed/expanded geometry cycles
+PASS TaskbarCreated message 1
+PASS TaskbarCreated message 2
+PASS TaskbarCreated message 3
+PASS suspend/resume messages, synthetic desktop only
+PASS normal exit

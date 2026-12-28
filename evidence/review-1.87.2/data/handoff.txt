@@ -1,0 +1,13 @@
+PASS before private backup manifest checks
+PASS after private backup manifest checks
+PASS both private SQLite snapshots match, complete data, integrity and foreign keys
+PASS preserved prior installation and profile
+PASS installed EXEs match the sealed release
+Only automatic GPU load added in new trial True
+Manual whole-GPU switch disabled True
+Live DB identical to last backup at verification True
+PASS verified restore with delivered CLI in private scratch, equal data, scratch reclaimed
+Login still targets old trial True new separate login entry False
+PASS single 1.87.2 host and no earlier 1.87.1 host
+Only protected GPU load allowed in worker True
+Watched GPU vendor or heavy runtime modules in worker 0

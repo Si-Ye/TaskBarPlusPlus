@@ -1,0 +1,20 @@
+{
+  "ini": "b074a9ee65ba1a4be4054240704cecb9740990e4b304760a52da1bc16bffe905",
+  "binaries": {
+    "official": "aaf8199c7072500647ce20472b7c2f92ea4db618995d75d669dbcd65e443d159",
+    "base": "c3394d8846396ff9dff5ae02bcf0d53b775d4c750a755506bb203e169ec4f111",
+    "patch": "c509eb7f56f2814eb008015e384b1265ebe9a405eb71e27551ced6e37a06dc3c"
+  },
+  "warmup": 30,
+  "duration": 120,
+  "processors": 32,
+  "mode": "private Win32 desktop and same simulated shell",
+  "worker": "213969b8417b778279e1a2d35f6e50d2f0ed5f02c902a5838b05dea7bf871154",
+  "metrics": [
+    "upload",
+    "download",
+    "CPU",
+    "RAM",
+    "GPU"
+  ]
+}

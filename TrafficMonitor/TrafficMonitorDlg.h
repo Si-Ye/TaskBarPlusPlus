@@ -23,7 +23,6 @@
 #include "AboutDlg.h"
 #include "PdhHardwareQuery/CPUUsage.h"
 #include "PdhHardwareQuery/CpuFreq.h"
-#include "PdhHardwareQuery/GpuUsage.h"
 #include "PdhHardwareQuery/DiskUsage.h"
 #include "HistoryTrafficFile.h"
 
@@ -45,8 +44,7 @@ public:
 
     const CSkinFile& GetCurSkin() const { return m_skin; }
 
-    CPdhDiskUsage& GetPdhDiskUsageHelper() { return m_disk_usage_helper; }
-    bool IsGetDiskUsageByPdh() const { return m_get_disk_usage_by_pdh; }
+    bool IsGetDiskUsageByPdh() const { return m_get_disk_usage_by_pdh.load(); }
 
 protected:
     virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV 支持
@@ -77,10 +75,9 @@ protected:
 
     CCPUUsage m_cpu_usage_helper;
     CPdhCpuFreq m_cpu_freq_helper;
-    CPdhGPUUsage m_gpu_usage_helper;
     CPdhDiskUsage m_disk_usage_helper;
 
-    bool m_get_disk_usage_by_pdh{};
+    std::atomic<bool> m_get_disk_usage_by_pdh{};
 
     bool m_first_start{ true };     //初始时为true，在定时器第一次启动后置为flase
 
@@ -140,14 +137,58 @@ protected:
 
     void DoMonitorAcquisition();    //获取一次监控信息
     static UINT MonitorThreadCallback(LPVOID dwUser);   //获取监控信息的线程函数
+    CWinThread* m_monitor_thread{ nullptr };     //监控采集线程对象（m_bAutoDelete=FALSE，由本窗口回收）
+    bool StartMonitorThread();
+    void RequestSample();
+    void RequestMonitorStop();
+    void FinishMonitorStop();
+    afx_msg LRESULT OnMonitorStopped(WPARAM, LPARAM);
     std::atomic<bool> m_resume_reinitialize{ false };
     std::atomic<bool> m_resume_adapter_operational{ false };
     unsigned int m_resume_retry_count{};
-    bool m_monitor_data_required{ false };          //线程中需要获取监控数据标志，当需要获取监控数据时置为true，获取到一次监控数据时置为false
-    bool m_is_thread_exit{ false }; //线程退出标志
-    CEvent m_threadExitEvent;       //用于通知主线程工作线程已退出
+    std::atomic<bool> m_is_thread_exit{ false };
+    std::atomic<bool> m_refresh_connection_menu{ false };
+    std::atomic<unsigned> m_sample_items{ 0 };
+    bool m_main_presented{};
+    HANDLE m_sample_event{};
+    bool m_closing{};
+    bool m_suspended{};
+    bool m_session_locked{};
+    bool m_display_off{};
+    bool m_wts_registered{};
+    bool m_shell_recovering{};
+    bool m_shell_acknowledged{};
+    HWND m_shell_probe{};
+    ULONG_PTR m_shell_generation{};
+    UINT m_shell_retry_ms{};
+    void ScheduleShellRecovery();
+    void CheckShellRecovery();
+    static void CALLBACK OnShellReady(HWND, UINT, ULONG_PTR, LRESULT);
+    HWND m_tip_probe{};
+    UINT m_icon_retry_ms{};
+    void PublishNotifyIcon();
+    void RetryNotifyIcon();
+    void ResetIconRetry();
+    void RequestNotifyIconTip();
+    static void CALLBACK OnTipReady(HWND, UINT, ULONG_PTR, LRESULT);
+    HPOWERNOTIFY m_display_notification{};
+    unsigned m_visible_items{};
+    void UpdateVisibleDemand();
+    void UpdatePresentation();
+    afx_msg LRESULT OnSessionChanged(WPARAM change, LPARAM session);
+    afx_msg void OnWindowPosChanged(WINDOWPOS* pos);
+    bool m_restart_after_stop{};
 public:
+    bool PresentationActive() const { return !m_closing && !m_suspended && !m_session_locked && !m_display_off; }
+    unsigned VisibleTaskbarItems() const { return PresentationActive() ? m_visible_items : 0; }
+    tm_gpu::Mode GpuDemand() const;
     void ExitMonitorThread();       //停止监控线程
+    void ApplyNativeSettings();
+    void SetMonitoring(bool enabled);
+    void OpenAdvancedOptions(int tab);
+    void ShowNativeSettings(int page = 0);
+    afx_msg void OnPromptNew();
+    afx_msg void OnClassicOptions();
 
 protected:
     CString GetMouseTipsInfo();     //获取鼠标提示信息
@@ -270,6 +311,7 @@ protected:
 public:
     afx_msg void OnShowNetSpeed();
     afx_msg BOOL OnQueryEndSession();
+    afx_msg void OnEndSession(BOOL ending);
     afx_msg void OnPaint();
 protected:
     afx_msg LRESULT OnDpichanged(WPARAM wParam, LPARAM lParam);
@@ -296,4 +338,13 @@ public:
     afx_msg void OnPluginDetailTaksbar();
     afx_msg UINT OnPowerBroadcast(UINT nPowerEvent, LPARAM nEventData);
     afx_msg void OnColorizationColorChanged(DWORD dwColorizationColor, BOOL bOpacity);
+public:
+    afx_msg void OnMonitorEnable();
+    afx_msg void OnPromptLibraryOpen();
+    afx_msg void OnPromptLibraryQuickSave();
+    afx_msg void OnPromptLibraryEnable();
+    afx_msg void OnAdvancedSensorsEnable();
+    afx_msg void OnAdvancedSensorsStatus();
+    afx_msg void OnPromptHotkeyPreset(UINT nID);
+    afx_msg void OnHotKey(UINT nHotKeyId, UINT nKeyCode, UINT nModifiers);
 };

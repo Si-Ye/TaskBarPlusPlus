@@ -10,6 +10,7 @@
 #include "PluginManager.h"
 #include "Common.h"
 #include "TrafficMonitor.h"
+#include "PluginIsolation.h"
 
 #define PLUGIN_UNSUPPORT_VERSION 0      //不被支持的插件版本
 
@@ -19,9 +20,36 @@ CPluginManager::CPluginManager()
 
 CPluginManager::~CPluginManager()
 {
+    StopIsolatedPlugins();
     //卸载插件
     for (const auto& m : m_modules)
         FreeLibrary(m.plugin_module);
+}
+
+void CPluginManager::SetTrustedInProcessPlugins(const std::vector<std::wstring>& names)
+{
+    m_trusted_in_process.clear();
+    for(const auto& name:names)
+        if(!name.empty() && name.find_first_of(L"\\/") == std::wstring::npos)
+            m_trusted_in_process.push_back(name);
+}
+void CPluginManager::StopIsolatedPlugins()
+{
+    for(auto& module:m_modules)if(module.isolated_session)module.isolated_session->Stop();
+}
+void CPluginManager::ResumeIsolatedPlugins()
+{
+    for(auto& module:m_modules)if(module.isolated_session)module.isolated_session->Resume();
+}
+void CPluginManager::DrainIsolationNotices(std::function<void(const std::wstring&, bool)> callback)
+{
+    if(!callback)return;
+    for(const auto& module:m_modules)if(module.isolated_session)
+    {
+        module.isolated_session->RefreshHostContext();
+        tbpp_plugins::Notice notice;
+        while(module.isolated_session->TakeNotice(notice))callback(notice.text,notice.settings_changed);
+    }
 }
 
 static wstring WcharArrayToWString(const wchar_t* str)
@@ -56,6 +84,36 @@ void CPluginManager::LoadPlugins()
             plugin_info.state = PluginState::PS_DISABLE;
             continue;
         }
+        bool trusted=false;
+        for(const auto& name:m_trusted_in_process)if(_wcsicmp(name.c_str(),file_name.c_str())==0){trusted=true;break;}
+        plugin_info.trusted_in_process=trusted;
+        if(!trusted)
+        {
+            wchar_t executable[32768]{};
+            GetModuleFileNameW(nullptr,executable,32768);
+            std::wstring config_dir=theApp.m_config_dir+L"plugins\\";
+            CreateDirectoryW(config_dir.c_str(),nullptr);
+            plugin_info.isolated_session=tbpp_plugins::Session::Start(executable,plugin_info.file_path,config_dir,&theApp);
+            auto& session=plugin_info.isolated_session;
+            if(!session->Healthy() || !session->Plugin())
+            {
+                plugin_info.state=PluginState::PS_ISOLATION_FAILED;
+                plugin_info.error_code=session->ErrorCode();
+                if(!plugin_info.error_code)plugin_info.error_code=ERROR_TIMEOUT;
+                continue;
+            }
+            plugin_info.plugin=session->Plugin();
+            for(int i=0;i<ITMPlugin::TMI_MAX;++i)
+                plugin_info.properties[ITMPlugin::PluginInfoIndex(i)]=plugin_info.plugin->GetInfo(ITMPlugin::PluginInfoIndex(i));
+            for(int i=0;IPluginItem* item=plugin_info.plugin->GetItem(i);++i)
+            {
+                plugin_info.plugin_items.push_back(item);m_plugins.push_back(item);m_plguin_item_map[item]=plugin_info.plugin;
+            }
+            plugin_info.state=PluginState::PS_SUCCEED;
+            continue;
+        }
+        // Explicit compatibility/trust escape hatch. Native DLL code below
+        // executes in the host and can still crash/hang it; never a fallback.
         //载入dll
         plugin_info.plugin_module = LoadLibrary(plugin_info.file_path.c_str());
         if (plugin_info.plugin_module == NULL)

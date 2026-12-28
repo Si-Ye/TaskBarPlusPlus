@@ -1,0 +1,2 @@
+modal forwarded browse/new 1 None
+AssertionError: accepted a launch inside a conflict dialog

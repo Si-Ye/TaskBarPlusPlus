@@ -1,0 +1,140 @@
+{
+  "promptSha256": "7953553BD9ED81FA26DD91AB1835E13E16D2695EA3D98253317F794388BE3461",
+  "passed": 22,
+  "failed": 0,
+  "flakyPassed": 0,
+  "results": [
+    {
+      "Area": "prompt-cli",
+      "Name": "selftest",
+      "Expected": "exit 0, fail=0",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "help",
+      "Expected": "exit 0 usage text",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "unknown-arg",
+      "Expected": "exit 2 argument error",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "import-missing-file",
+      "Expected": "exit 1 missing import file",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "import-bad-json",
+      "Expected": "exit 1 malformed JSON",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "import-trailing-json",
+      "Expected": "exit 1 trailing content",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "export-missing-db",
+      "Expected": "exit 1 missing database",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "backup-missing-db",
+      "Expected": "exit 1 missing database",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "import-valid",
+      "Expected": "exit 0",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "export-valid",
+      "Expected": "exit 0",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "roundtrip-content",
+      "Expected": "export contains imported title/content",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "import-conflict-skip",
+      "Expected": "exit 0",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "import-conflict-duplicate",
+      "Expected": "exit 0",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "backup-valid",
+      "Expected": "exit 0",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "backup-file",
+      "Expected": "backup file exists and non-empty",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "restore-bad-backup",
+      "Expected": "exit 1 corrupt backup rejected",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "restore-valid",
+      "Expected": "exit 0",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "restore-export",
+      "Expected": "exit 0",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "restore-content",
+      "Expected": "restored DB contains original prompt",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-cli",
+      "Name": "missing-exe",
+      "Expected": "controlled launch error, no hang",
+      "Passed": true
+    },
+    {
+      "Area": "prompt-tests",
+      "Name": "PromptStoreTests",
+      "Expected": "exit 0, pass=N fail=0",
+      "Passed": true
+    },
+    {
+      "Area": "sensor-tests",
+      "Name": "sensor-suite",
+      "Expected": "exit 0, ALL TESTS PASSED",
+      "Passed": true
+    }
+  ]
+}

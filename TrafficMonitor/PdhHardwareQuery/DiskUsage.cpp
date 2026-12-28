@@ -6,33 +6,62 @@
 CPdhDiskUsage::CPdhDiskUsage()
     : CPdhQuery(_T("\\PhysicalDisk(*)\\% Idle Time"))
 {
-    m_isAvailable = Initialize();
-    if (m_isAvailable)
-    {
-        // 预热：触发PDH内部初始化（首次QueryValues会填充实例列表）
-        std::vector<CounterValueItem> dummy;
-        QueryValues(dummy);
-        ExtractDiskNames();
-    }
+    //不在构造时创建PDH查询；首次使用时按需初始化
 }
 
 CPdhDiskUsage::~CPdhDiskUsage()
 {
 }
 
-void CPdhDiskUsage::ExtractDiskNames()
+void CPdhDiskUsage::Release()
+{
+    CPdhQuery::Release();
+    m_isAvailable = false;
+    m_namesLoaded = false;
+    m_diskNames.clear();
+    m_values.clear();
+    m_last_query_tick = 0;
+}
+
+bool CPdhDiskUsage::EnsureReady()
+{
+    if (!isInitialized)
+    {
+        if (!Initialize())
+        {
+            m_isAvailable = false;
+            return false;
+        }
+    }
+    m_isAvailable = true;
+    if (!m_namesLoaded)
+        m_namesLoaded = ExtractDiskNames();
+    return m_isAvailable;
+}
+
+bool CPdhDiskUsage::ExtractDiskNames()
 {
     m_diskNames.clear();
-    std::vector<CounterValueItem> values;
+    if (!RefreshValues())
+        return false;
 
-    if (!QueryValues(values))
-        return;
-
-    for (const auto& item : values)
+    for (const auto& item : m_values)
     {
         CString name(item.name.c_str());
         m_diskNames.push_back(name);
     }
+    return true;
+}
+
+bool CPdhDiskUsage::RefreshValues()
+{
+    const ULONGLONG now = GetTickCount64();
+    // Name lookup and value lookup belong to the same acquisition. Reuse its
+    // snapshot instead of collecting a second rate sample microseconds later.
+    if (m_last_query_tick != 0 && now - m_last_query_tick < 100) return !m_values.empty();
+    m_last_query_tick = now;
+    m_values.clear();
+    return QueryValues(m_values);
 }
 
 int CPdhDiskUsage::CalculateUtilization(double idleTime) const
@@ -53,32 +82,50 @@ int CPdhDiskUsage::CalculateUtilization(double idleTime) const
 bool CPdhDiskUsage::GetDiskUsage(int diskIndex, int& usage)
 {
     usage = 0;
-    if (!m_isAvailable)
+    if (!EnsureReady())
         return false;
 
-    std::vector<CounterValueItem> values;
-    if (!QueryValues(values) || values.empty())
+    if (!RefreshValues())
         return false;
 
-    if (diskIndex >= 0 && diskIndex < static_cast<int>(values.size()))
+    if (diskIndex >= 0 && diskIndex < static_cast<int>(m_diskNames.size()))
     {
-        usage = CalculateUtilization(values[diskIndex].value);
-        return true;
+        const auto& selected = m_diskNames[diskIndex];
+        // PDH instance ordering may change after hotplug. Keep the selected
+        // disk identity rather than silently displaying a different disk.
+        for (const auto& item : m_values)
+        {
+            if (item.name == selected.GetString())
+            {
+                usage = CalculateUtilization(item.value);
+                return true;
+            }
+        }
     }
     return false;
 
 }
 
+bool CPdhDiskUsage::IsAvailable()
+{
+    return EnsureReady();
+}
+
+const std::vector<CString>& CPdhDiskUsage::GetDiskNames()
+{
+    EnsureReady();
+    return m_diskNames;
+}
+
 int CPdhDiskUsage::FindDiskIndex(const std::wstring diskName)
 {
-    int disk_index = -1;
-    for (int i = 0; i < static_cast<int>(m_diskNames.size()); i++)
+    const auto& names = GetDiskNames();
+    for (int i = 0; i < static_cast<int>(names.size()); i++)
     {
-        if (diskName == m_diskNames[i].GetString())
+        if (diskName == names[i].GetString())
         {
-            disk_index = i;
-            break;
+            return i;
         }
     }
-    return disk_index;
+    return -1;
 }

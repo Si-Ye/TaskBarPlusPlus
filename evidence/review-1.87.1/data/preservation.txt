@@ -1,0 +1,13 @@
+PASS original both snapshots and SQLite integrity; verified files 7 7
+same SQLite data across normal shutdown True
+PASS trial both snapshots and SQLite integrity; verified files 7 7
+same SQLite data across normal shutdown True
+PASS patch both snapshots and SQLite integrity; verified files 7 7
+same SQLite data across normal shutdown True
+PASS original installation configuration and history unchanged since graceful close
+PASS active library integrity
+original three tables still identical in active library True
+last verified snapshot tables identical in active library True
+unchanged critical preferences 9 of 9
+PASS installed executable hashes match extracted release
+startup targets original True startup targets patch False

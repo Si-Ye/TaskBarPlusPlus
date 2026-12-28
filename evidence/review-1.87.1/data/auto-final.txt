@@ -1,0 +1,7 @@
+Actual setting restored. Shell did not collapse on this attempt.
+SHA256 32c2ab652f30a2ae1223dcaf301bccc8345f251dcc649e51d32aac443e23f57a
+environment [(2560, 1600, 120)] ['TranslucentTB', 'Wallpaper Engine'] {'TaskbarAl': 'default', 'TaskbarDa': 0, 'MMTaskbarEnabled': 'default'}
+BEFORE 0 {'auto': 0, 'exposed': 60, 'children': 1, 'shown': 1, 'hits': 27, 'system_hits': 27, 'left': 2, 'right': 263, 'height': 44, 'shell': 5}
+HIDDEN {'auto': 1, 'exposed': 60, 'children': 1, 'shown': 1, 'hits': 27, 'system_hits': 27, 'left': 2, 'right': 263, 'height': 44, 'shell': 5} samples 65
+RESTORED 0 {'auto': 0, 'exposed': 60, 'children': 1, 'shown': 1, 'hits': 27, 'system_hits': 27, 'left': 2, 'right': 263, 'height': 44, 'shell': 5}
+RuntimeError: real taskbar did not collapse or app remained visible

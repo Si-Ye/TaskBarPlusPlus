@@ -5,7 +5,58 @@
 #include "TrafficMonitor.h"
 #include "SetItemOrderDlg.h"
 #include "afxdialogex.h"
+#include <uxtheme.h>
+#undef min
+#undef max
+#include "../include/NativeDrawing.h"
 
+void CMetricCheckList::DrawItem(LPDRAWITEMSTRUCT item)
+{
+    const auto& theme = CFluentTheme::Instance();
+    if (!theme.IsEnabled())
+    {
+        CCheckListBox::DrawItem(item);
+        return;
+    }
+    if (item->itemID == UINT(-1) || item->itemID >= static_cast<UINT>(GetCount()))
+        return;
+    const auto& c = theme.Colors();
+    const auto px = [this](int n) { return MulDiv(n, ::GetDpiForWindow(m_hWnd), 96); };
+    const bool selected = (item->itemState & ODS_SELECTED) != 0;
+    RECT r = item->rcItem;
+    // MFC has already painted the accessible checkbox at the start of this row.
+    tbpp::PaintBuffer buffer(item->hDC, r);
+    const auto dc = buffer.dc();
+    tbpp::fill(dc, r, c.control_bg);
+    if (selected)
+    {
+        InflateRect(&r, -px(3), -px(2));
+        const auto bg = CFluentTheme::Blend(c.control_bg, c.accent, 0.13);
+        tbpp::surface(dc, r, px(4), bg, bg);
+        RECT stripe{r.left, r.top + px(5), r.left + px(3), r.bottom - px(5)};
+        tbpp::surface(dc, stripe, px(1), c.accent, c.accent);
+    }
+    CString line;
+    GetText(item->itemID, line);
+    const CString separator(L"    ·    ");
+    const int split = line.Find(separator);
+    const auto font = reinterpret_cast<HFONT>(SendMessage(WM_GETFONT));
+    RECT label = item->rcItem;
+    label.left += px(12);
+    label.right -= px(12);
+    if (split > 0)
+    {
+        const std::wstring detail(line.Mid(split + separator.GetLength()).GetString());
+        RECT right = label;
+        right.left = label.left + (label.right - label.left) / 2;
+        tbpp::label(dc, font, CFluentTheme::Blend(c.text, c.control_bg, 0.26), detail, right, DT_RIGHT);
+        label.right = right.left - px(8);
+        line.Truncate(split);
+    }
+    tbpp::label(dc, font, c.text, line.GetString(), label);
+    if ((item->itemState & ODS_FOCUS) && !(item->itemState & ODS_NOFOCUSRECT))
+        ::DrawFocusRect(dc, &r);
+}
 
 // CSetItemOrderDlg 对话框
 
@@ -59,6 +110,9 @@ void CSetItemOrderDlg::DoDataExchange(CDataExchange* pDX)
 
 
 BEGIN_MESSAGE_MAP(CSetItemOrderDlg, CBaseDialog)
+    ON_WM_CTLCOLOR()
+    ON_WM_SIZE()
+    ON_WM_SETTINGCHANGE()
     ON_BN_CLICKED(IDC_MOVE_UP_BUTTON, &CSetItemOrderDlg::OnBnClickedMoveUpButton)
     ON_BN_CLICKED(IDC_MOVE_DOWN_BUTTON, &CSetItemOrderDlg::OnBnClickedMoveDownButton)
     ON_BN_CLICKED(IDC_RESTORE_DEFAULT_BUTTON, &CSetItemOrderDlg::OnBnClickedRestoreDefaultButton)
@@ -74,15 +128,105 @@ BOOL CSetItemOrderDlg::OnInitDialog()
 {
     CBaseDialog::OnInitDialog();
 
-    // TODO:  在此添加额外的初始化
-    SetIcon(theApp.GetMenuIcon(IDI_ITEM), FALSE);		// 设置小图标
-
-    m_list_ctrl.SetItemHeight(0, DPI(20));
+    SetIcon(theApp.GetMenuIcon(IDI_ITEM), FALSE);
+    EnableDynamicLayout(FALSE);
+    const bool chinese = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_CHINESE;
+    m_hint.Create(chinese ? L"空格切换显示     Ctrl + ↑ / ↓ 调整顺序" : L"Space to toggle     Ctrl + ↑ / ↓ to reorder",
+                  WS_CHILD | WS_VISIBLE | SS_CENTERIMAGE | SS_NOPREFIX, CRect(), this);
+    ApplyMetricsTheme();
+    LayoutMetrics();
     EnableCtrl(-1);
     ShowItem();
+    if (m_list_ctrl.GetCount())
+    {
+        m_list_ctrl.SetCurSel(0);
+        EnableCtrl(0);
+    }
 
-    return TRUE;  // return TRUE unless you set the focus to a control
-                  // 异常: OCX 属性页应返回 FALSE
+    m_list_ctrl.SetFocus();
+    return FALSE;
+}
+
+void CSetItemOrderDlg::ApplyMetricsTheme()
+{
+    m_theme.Apply(this, (COLORREF)-1);
+    auto& theme = CFluentTheme::Instance();
+    ::SetWindowTheme(m_list_ctrl.GetSafeHwnd(), !theme.IsEnabled() ? nullptr :
+                     (theme.IsDark() ? L"DarkMode_Explorer" : L"Explorer"), nullptr);
+    if (theme.IsEnabled())
+    {
+        LOGFONT font{};
+        font.lfHeight = -DPI(14);
+        font.lfCharSet = DEFAULT_CHARSET;
+        font.lfQuality = CLEARTYPE_QUALITY;
+        wcscpy_s(font.lfFaceName, L"Microsoft YaHei UI");
+        if (m_metric_font.GetSafeHandle())
+            m_metric_font.DeleteObject();
+        if (m_metric_font.CreateFontIndirect(&font))
+            theme.ApplyFontToChildren(this, static_cast<HFONT>(m_metric_font.GetSafeHandle()));
+    }
+    m_list_ctrl.SetItemHeight(0, DPI(32));
+    m_list_ctrl.SetHorizontalExtent(0);
+    RedrawWindow(nullptr, nullptr, RDW_ALLCHILDREN | RDW_INVALIDATE | RDW_ERASE);
+}
+
+void CSetItemOrderDlg::LayoutMetrics()
+{
+    if (!m_hint.GetSafeHwnd() || !m_list_ctrl.GetSafeHwnd()) return;
+    CRect client;
+    GetClientRect(client);
+    const int margin = DPI(18), gap = DPI(6), buttonHeight = DPI(32);
+    const int content = client.Width() - 2 * margin;
+    const int y = client.Height() - margin - buttonHeight;
+    if (content < DPI(250) || y < DPI(96)) return;
+    m_hint.MoveWindow(margin, DPI(8), content, DPI(32));
+    m_list_ctrl.MoveWindow(margin, DPI(46), content, y - DPI(59));
+    const int width = std::min(DPI(84), (content - 5 * gap - DPI(22)) / 5);
+    GetDlgItem(IDC_MOVE_UP_BUTTON)->MoveWindow(margin, y, width, buttonHeight);
+    GetDlgItem(IDC_MOVE_DOWN_BUTTON)->MoveWindow(margin + width + gap, y, width, buttonHeight);
+    GetDlgItem(IDC_RESTORE_DEFAULT_BUTTON)->MoveWindow(margin + 2 * (width + gap), y, width + DPI(22), buttonHeight);
+    GetDlgItem(IDOK)->MoveWindow(client.right - margin - 2 * width - gap, y, width, buttonHeight);
+    GetDlgItem(IDCANCEL)->MoveWindow(client.right - margin - width, y, width, buttonHeight);
+}
+
+void CSetItemOrderDlg::OnSize(UINT type, int cx, int cy)
+{
+    CBaseDialog::OnSize(type, cx, cy);
+    if (type != SIZE_MINIMIZED)
+        LayoutMetrics();
+}
+
+BOOL CSetItemOrderDlg::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* result)
+{
+    const auto header = reinterpret_cast<NMHDR*>(lParam);
+    const auto& theme = CFluentTheme::Instance();
+    if (header && header->code == NM_CUSTOMDRAW && theme.IsEnabled() &&
+        (wParam == IDC_MOVE_UP_BUTTON || wParam == IDC_MOVE_DOWN_BUTTON ||
+         wParam == IDC_RESTORE_DEFAULT_BUTTON || wParam == IDOK || wParam == IDCANCEL))
+    {
+        auto draw = reinterpret_cast<NMCUSTOMDRAW*>(header);
+        if (draw->dwDrawStage == CDDS_PREPAINT)
+        {
+            const auto& c = theme.Colors();
+            const bool enabled = ::IsWindowEnabled(header->hwndFrom) != FALSE;
+            const bool primary = wParam == IDOK && enabled;
+            const bool over = (draw->uItemState & CDIS_HOT) != 0;
+            const auto fg = !enabled ? c.text_disabled : !primary ? c.text :
+                (GetRValue(c.accent) * 299 + GetGValue(c.accent) * 587 + GetBValue(c.accent) * 114 > 145000
+                 ? RGB(15, 15, 15) : RGB(255, 255, 255));
+            auto bg = primary ? c.accent : (over ? c.hot_bg : c.control_bg);
+            if (draw->uItemState & CDIS_SELECTED) bg = CFluentTheme::Blend(bg, fg, 0.13);
+            else if (over && primary) bg = CFluentTheme::Blend(bg, fg, 0.09);
+            tbpp::fill(draw->hdc, draw->rc, c.window_bg);
+            tbpp::surface(draw->hdc, draw->rc, DPI(4), bg, primary ? bg : c.border);
+            auto font = reinterpret_cast<HFONT>(::SendMessage(header->hwndFrom, WM_GETFONT, 0, 0));
+            tbpp::label(draw->hdc, font, fg, tbpp::controlText(header->hwndFrom), draw->rc, DT_CENTER);
+            if (draw->uItemState & CDIS_FOCUS) ::DrawFocusRect(draw->hdc, &draw->rc);
+            *result = CDRF_SKIPDEFAULT;
+            return TRUE;
+        }
+    }
+    return CBaseDialog::OnNotify(wParam, lParam, result);
 }
 
 void CSetItemOrderDlg::ShowItem()
@@ -92,7 +236,21 @@ void CSetItemOrderDlg::ShowItem()
     m_all_displayed_item = m_item_order.GetAllDisplayItemsWithOrder();
     for (const auto& item : m_all_displayed_item)
     {
-        m_list_ctrl.AddString(CTaskbarItemOrderHelper::GetItemDisplayName(item));
+        CString title = CTaskbarItemOrderHelper::GetItemDisplayName(item);
+        if (!item.IsPlugin())
+        {
+            if (auto field = SensorFieldFor(item.ItemType()))
+            {
+                title += L"    ·    ";
+                title += theApp.SensorState(*field);
+            }
+            else if (item.ItemType() == TDI_GPU_USAGE)
+            {
+                title += L"    ·    ";
+                title += theApp.GpuState();
+            }
+        }
+        m_list_ctrl.AddString(title);
         if (GetItemChecked(item))
             m_list_ctrl.SetCheck(m_list_ctrl.GetCount() - 1, TRUE);
         else
@@ -183,6 +341,8 @@ void CSetItemOrderDlg::OnBnClickedRestoreDefaultButton()
     std::sort(item_list.begin(), item_list.end());
     m_item_order.SetOrder(item_list);
     ShowItem();
+    if (m_list_ctrl.GetCount()) m_list_ctrl.SetCurSel(0);
+    EnableCtrl(m_list_ctrl.GetCurSel());
 }
 
 CString CSetItemOrderDlg::GetDialogName() const
@@ -229,4 +389,25 @@ void CSetItemOrderDlg::OnOK()
         m_display_item.Add(TDI_UP);
 
     CBaseDialog::OnOK();
+}
+
+HBRUSH CSetItemOrderDlg::OnCtlColor(CDC* dc, CWnd* window, UINT kind)
+{
+    return m_theme.OnCtlColor(dc, window, kind, CBaseDialog::OnCtlColor(dc, window, kind));
+}
+
+void CSetItemOrderDlg::OnSettingChange(UINT flags, LPCTSTR section)
+{
+    CBaseDialog::OnSettingChange(flags, section);
+    if (m_list_ctrl.GetSafeHwnd()) ApplyMetricsTheme();
+}
+
+BOOL CSetItemOrderDlg::PreTranslateMessage(MSG* message)
+{
+    if (message->message == WM_KEYDOWN && message->hwnd == m_list_ctrl.GetSafeHwnd() && GetKeyState(VK_CONTROL) < 0)
+    {
+        if (message->wParam == VK_UP) { OnBnClickedMoveUpButton(); return TRUE; }
+        if (message->wParam == VK_DOWN) { OnBnClickedMoveDownButton(); return TRUE; }
+    }
+    return CBaseDialog::PreTranslateMessage(message);
 }

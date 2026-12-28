@@ -1,0 +1,10 @@
+PASS load-config-forces-false
+PASS save-config-writes-false
+PASS check-update-message-only
+PASS check-update-in-thread-inert
+PASS modules-config-contract
+PASS residual-common-default-true
+PASS residual-settings-checkbox
+PASS config-file-modules-section
+PASS config-file-update-flag
+RESULT pass=9 warn=0 fail=0

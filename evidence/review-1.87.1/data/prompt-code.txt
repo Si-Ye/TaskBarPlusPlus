@@ -1,0 +1,4 @@
+1.87.0 .text SHA256 2d2581239699ff2323fc93ea884baa97d451d5bfdbe2bae391d9c3fc4f6f7d10
+1.87.1 .text SHA256 2d2581239699ff2323fc93ea884baa97d451d5bfdbe2bae391d9c3fc4f6f7d10
+compiled code section matches True
+PromptLibrary source files from preceding snapshot (.cpp, .h) checked unchanged: 27

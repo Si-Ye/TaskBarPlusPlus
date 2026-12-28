@@ -272,6 +272,8 @@ BEGIN_MESSAGE_MAP(CTaskBarSettingsDlg, CTabDlg)
     ON_CBN_SELCHANGE(IDC_DISPLAY_TO_SHOW_TASKBAR_WND_COMBO, &CTaskBarSettingsDlg::OnCbnSelchangeDisplayToShowTaskbarWndCombo)
     ON_BN_CLICKED(IDC_USAGE_GRAPH_FOLLOW_SYSTEM_CHECK, &CTaskBarSettingsDlg::OnBnClickedUsageGraphFollowSystemCheck)
     ON_EN_CHANGE(IDC_FONT_SIZE_EDIT1, &CTaskBarSettingsDlg::OnEnChangeFontSizeEdit1)
+    ON_WM_CTLCOLOR()
+    ON_WM_SETTINGCHANGE()
 END_MESSAGE_MAP()
 
 
@@ -460,6 +462,9 @@ BOOL CTaskBarSettingsDlg::OnInitDialog()
     CheckDlgButton(IDC_ENABLE_COLOR_EMOJI_CHECK, m_data.enable_colorful_emoji);
 
     EnableControl();
+
+    // Fluent 主题：标题栏、背景/文字、字体；高对比度时自动回退到系统默认
+    m_fluent.Apply(this, theApp.m_win_version.IsWindows11OrLater() ? RGB(249, 249, 249) : RGB(255, 255, 255));
 
     return TRUE;  // return TRUE unless you set the focus to a control
                   // 异常: OCX 属性页应返回 FALSE
@@ -991,4 +996,19 @@ void CTaskBarSettingsDlg::OnBnClickedUsageGraphFollowSystemCheck()
 void CTaskBarSettingsDlg::OnEnChangeFontSizeEdit1()
 {
     m_data.font.size = m_font_size_edit.GetValue();
+}
+
+
+HBRUSH CTaskBarSettingsDlg::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
+{
+    HBRUSH hbr = CTabDlg::OnCtlColor(pDC, pWnd, nCtlColor);
+    return m_fluent.OnCtlColor(pDC, pWnd, nCtlColor, hbr);
+}
+
+
+void CTaskBarSettingsDlg::OnSettingChange(UINT uFlags, LPCTSTR lpszSection)
+{
+    CTabDlg::OnSettingChange(uFlags, lpszSection);
+    m_fluent.Apply(this, theApp.m_win_version.IsWindows11OrLater() ? RGB(249, 249, 249) : RGB(255, 255, 255));
+    Invalidate(TRUE);
 }

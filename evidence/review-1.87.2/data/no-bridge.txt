@@ -1,0 +1,17 @@
+host c509eb7f56f2814eb008015e384b1265ebe9a405eb71e27551ced6e37a06dc3c
+PASS embedded fixture (108, 200)
+PASS widget width 160 (162, 254)
+PASS widget width 290 (292, 384)
+PASS widget width 125 (127, 219)
+PASS 3 collapsed/expanded geometry cycles
+PASS click, menu, double click, settings 1
+PASS click, menu, double click, settings 2
+PASS click, menu, double click, settings 3
+PASS click, menu, double click, settings 4
+PASS click, menu, double click, settings 5
+PASS TaskbarCreated message 1
+PASS TaskbarCreated message 2
+PASS TaskbarCreated message 3
+PASS suspend/resume messages, synthetic desktop only
+PASS no XAML bridge, unavailable plugin retained and native fallback persisted
+PASS normal exit

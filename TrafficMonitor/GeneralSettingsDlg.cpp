@@ -166,6 +166,7 @@ void CGeneralSettingsDlg::AddOrUpdateAutoRunTooltip(bool add)
             str_tool_tip += CCommon::LoadText(IDS_PATH, _T(": "));
             str_tool_tip += m_auto_run_path.c_str();
         }
+        CCommon::TruncateToolTipText(str_tool_tip);
         if (add)
             m_toolTip.AddTool(GetDlgItem(IDC_AUTO_RUN_CHECK), str_tool_tip);
         else
@@ -258,6 +259,8 @@ BEGIN_MESSAGE_MAP(CGeneralSettingsDlg, CTabDlg)
     ON_MESSAGE(WM_SPIN_EDIT_POS_CHANGED, &CGeneralSettingsDlg::OnSpinEditPosChanged)
     ON_BN_CLICKED(IDC_AUTO_RUN_METHOD_REGESTRY_RADIO, &CGeneralSettingsDlg::OnBnClickedAutoRunMethodRegestryRadio)
     ON_BN_CLICKED(IDC_AUTO_RUN_METHOD_TASK_SCHEDULE_RADIO, &CGeneralSettingsDlg::OnBnClickedAutoRunMethodTaskScheduleRadio)
+    ON_WM_CTLCOLOR()
+    ON_WM_SETTINGCHANGE()
 END_MESSAGE_MAP()
 
 
@@ -270,7 +273,10 @@ BOOL CGeneralSettingsDlg::OnInitDialog()
 
     // TODO:  在此添加额外的初始化
 
-    ((CButton*)GetDlgItem(IDC_CHECK_UPDATE_CHECK))->SetCheck(m_data.check_update_when_start);
+    // TaskBarPlusPlus: the inherited updater targets the old fork; keep it off and hide the checkbox.
+    m_data.check_update_when_start = false;
+    ((CButton*)GetDlgItem(IDC_CHECK_UPDATE_CHECK))->SetCheck(FALSE);
+    ((CButton*)GetDlgItem(IDC_CHECK_UPDATE_CHECK))->ShowWindow(SW_HIDE);
     if (theApp.IsForceShowNotifyIcon())
     {
         m_data.show_notify_icon = true;
@@ -398,7 +404,8 @@ BOOL CGeneralSettingsDlg::OnInitDialog()
 
     if (CTrafficMonitorDlg::Instance()->IsGetDiskUsageByPdh())
     {
-        const auto& disk_names = CTrafficMonitorDlg::Instance()->GetPdhDiskUsageHelper().GetDiskNames();
+        CPdhDiskUsage availableDisks;
+        const auto& disk_names = availableDisks.GetDiskNames();
         for (const auto& hdd_name : disk_names)
             m_hard_disk_combo.AddString(hdd_name);
         int cur_index = m_hard_disk_combo.FindString(-1, m_data.hard_disk_name.c_str());
@@ -469,6 +476,9 @@ BOOL CGeneralSettingsDlg::OnInitDialog()
     m_plugin_manager_btn.SetIcon(theApp.GetMenuIcon(IDI_PLUGINS));
     m_select_connection_btn.SetIcon(theApp.GetMenuIcon(IDI_CONNECTION));
 
+    // Fluent 主题：标题栏、背景/文字、字体；高对比度时自动回退到系统默认
+    m_fluent.Apply(this, theApp.m_win_version.IsWindows11OrLater() ? RGB(249, 249, 249) : RGB(255, 255, 255));
+
     return TRUE;  // return TRUE unless you set the focus to a control
                   // 异常: OCX 属性页应返回 FALSE
 }
@@ -484,7 +494,7 @@ void CGeneralSettingsDlg::OnBnClickedCheckNowButton()
 void CGeneralSettingsDlg::OnBnClickedCheckUpdateCheck()
 {
     // TODO: 在此添加控件通知处理程序代码
-    m_data.check_update_when_start = (IsDlgButtonChecked(IDC_CHECK_UPDATE_CHECK) != 0);
+    m_data.check_update_when_start = false;
 }
 
 
@@ -875,4 +885,19 @@ void CGeneralSettingsDlg::OnBnClickedAutoRunMethodTaskScheduleRadio()
     m_data.auto_run_by_task_scheduler = true;
     m_auto_run_modified = true;
     SetControlEnable();
+}
+
+
+HBRUSH CGeneralSettingsDlg::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
+{
+    HBRUSH hbr = CTabDlg::OnCtlColor(pDC, pWnd, nCtlColor);
+    return m_fluent.OnCtlColor(pDC, pWnd, nCtlColor, hbr);
+}
+
+
+void CGeneralSettingsDlg::OnSettingChange(UINT uFlags, LPCTSTR lpszSection)
+{
+    CTabDlg::OnSettingChange(uFlags, lpszSection);
+    m_fluent.Apply(this, theApp.m_win_version.IsWindows11OrLater() ? RGB(249, 249, 249) : RGB(255, 255, 255));
+    Invalidate(TRUE);
 }

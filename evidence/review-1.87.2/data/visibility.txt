@@ -1,0 +1,13 @@
+0.0 initial child True visible True taskbar True height 60 foreground_covers False shell 5 power AC
+448.14 hide child True visible False taskbar True height 60 foreground_covers True shell 5 power AC
+449.39 show child True visible True taskbar True height 60 foreground_covers False shell 5 power AC
+574.421 hide child True visible False taskbar True height 60 foreground_covers True shell 5 power AC
+575.421 show child True visible True taskbar True height 60 foreground_covers False shell 5 power AC
+577.421 hide child True visible False taskbar True height 60 foreground_covers True shell 5 power AC
+578.187 show child True visible True taskbar True height 60 foreground_covers False shell 5 power AC
+619.671 hide child True visible False taskbar True height 60 foreground_covers True shell 5 power AC
+621.421 show child True visible True taskbar True height 60 foreground_covers False shell 5 power AC
+623.421 hide child True visible False taskbar True height 60 foreground_covers True shell 5 power AC
+623.921 show child True visible True taskbar True height 60 foreground_covers False shell 5 power AC
+1140.015 final child True visible True taskbar True height 60 foreground_covers False shell 5 power AC
+observed 5 hide events and 5 show events

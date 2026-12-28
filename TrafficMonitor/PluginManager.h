@@ -3,6 +3,8 @@
 #include <map>
 #include "TaskbarItemOrderHelper.h"
 #include <functional>
+#include <memory>
+namespace tbpp_plugins { class Session; }
 
 typedef ITMPlugin* (*pfTMPluginGetInstance)();
 
@@ -17,7 +19,8 @@ public:
         PS_MUDULE_LOAD_FAILED,  //dll加载失败
         PS_FUNCTION_GET_FAILED, //插件函数获取失败
         PS_VERSION_NOT_SUPPORT, //插件版本不被支持
-        PS_DISABLE              //已禁用
+        PS_DISABLE,             //已禁用
+        PS_ISOLATION_FAILED     //隔离辅助进程启动/协议失败
     };
 
     //插件信息
@@ -26,6 +29,8 @@ public:
         wstring file_path;      //文件路径
         HMODULE plugin_module{};  //dll module
         ITMPlugin* plugin{};      //插件对象
+        std::shared_ptr<tbpp_plugins::Session> isolated_session;
+        bool trusted_in_process{}; // explicit opt-in: native faults can terminate host
         std::vector<IPluginItem*> plugin_items; //插件提供的所有显示项目
         PluginState state{};    //插件的状态
         DWORD error_code{};     //错误代码（GetLastError的返回值）
@@ -36,6 +41,10 @@ public:
     CPluginManager();
     ~CPluginManager();
     void LoadPlugins();
+    void SetTrustedInProcessPlugins(const std::vector<std::wstring>& dll_names);
+    void StopIsolatedPlugins();
+    void ResumeIsolatedPlugins();
+    void DrainIsolationNotices(std::function<void(const std::wstring&, bool)> callback);
 
     const std::vector<IPluginItem*>& GetPluginItems() const;
     const std::vector<PluginInfo>& GetPlugins() const;
@@ -66,4 +75,5 @@ private:
     std::vector<PluginInfo> m_modules;
     std::set<CommonDisplayItem> m_all_display_items_with_plugins;   //包含插件在内的所有任务栏显示项目
     std::map<IPluginItem*, ITMPlugin*> m_plguin_item_map;          //用于根据插件项目查找对应插件的map
+    std::vector<std::wstring> m_trusted_in_process;
 };

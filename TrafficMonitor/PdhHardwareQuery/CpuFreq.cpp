@@ -19,12 +19,21 @@ typedef struct _PROCESSOR_POWER_INFORMATION {
 CPdhCpuFreq::CPdhCpuFreq()
     : CPdhQuery(_T("\\Processor Information(_Total)\\% Processor Performance"))
 {
-    //获取max_cpu_freq
-    SYSTEM_INFO si;
+    //不在构造时查询PDH或CPU最大频率
+}
+
+void CPdhCpuFreq::QueryMaxCpuFreq()
+{
+    max_cpu_freq = 0;
+    SYSTEM_INFO si{};
     GetSystemInfo(&si);
+    if (si.dwNumberOfProcessors == 0)
+        return;
     auto ppInfo = std::vector<PROCESSOR_POWER_INFORMATION>(si.dwNumberOfProcessors);
     auto status = CallNtPowerInformation(POWER_INFORMATION_LEVEL::ProcessorInformation,
         NULL, 0, &ppInfo[0], sizeof(PROCESSOR_POWER_INFORMATION) * ppInfo.size());
+    if (status != 0)
+        return;
     for (size_t i = 0; i < ppInfo.size(); i++)
     {
         max_cpu_freq = max(max_cpu_freq, ppInfo[i].MaxMhz / 1000.f);
@@ -33,6 +42,11 @@ CPdhCpuFreq::CPdhCpuFreq()
 
 bool CPdhCpuFreq::GetCpuFreq(float& freq)
 {
+    if (max_cpu_freq <= 0)
+        QueryMaxCpuFreq();
+    if (max_cpu_freq <= 0)
+        return false;
+
     double value{};
     if (QueryValue(value))
     {
@@ -40,4 +54,10 @@ bool CPdhCpuFreq::GetCpuFreq(float& freq)
         return true;
     }
     return false;
+}
+
+void CPdhCpuFreq::Release()
+{
+    CPdhQuery::Release();
+    max_cpu_freq = 0;
 }

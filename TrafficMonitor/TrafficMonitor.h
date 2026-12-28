@@ -23,6 +23,14 @@
 #include "StrTable.h"
 #include "PluginUpdateHelper.h"
 #include "PluginInterface.h"
+#include "Sensors/SensorWorkerClient.h"
+#include <memory>
+
+//TaskBarPlusPlus: 提示词库全局热键 ID
+constexpr UINT HOTKEY_ID_PROMPT_LIBRARY = 0x7101;
+constexpr UINT HOTKEY_ID_PROMPT_CAPTURE = 0x7102;
+
+class CSettingsHelper;
 
 // CTrafficMonitorApp:
 // 有关此类的实现，请参阅 TrafficMonitor.cpp
@@ -59,7 +67,8 @@ public:
     float m_hdd_temperature{ -1 };  //硬盘温度
     float m_main_board_temperature{ -1 };    //主板温度
     float m_memory_temperature{ -1 };       //RAM temperature (hottest DIMM)
-    int m_gpu_usage{ -1 };      //显卡利用率
+    tm_gpu::Subscription m_gpu;
+    CString GpuState(bool compact = false) const;
     int m_hdd_usage{ -1 };      //硬盘利用率
     bool m_is_on_battery_power{ false };    //当前是否使用电池供电（电池供电时自动暂停独立显卡监控）
 
@@ -75,6 +84,7 @@ public:
     MainWndSettingData m_main_wnd_data;
     TaskBarSettingData m_taskbar_data;
     GeneralSettingData m_general_data;
+    ModuleSettingData m_module_data;    //模块开关设置（TaskBarPlusPlus）
     //其他设置数据
     MainConfigData m_cfg_data;
     int m_notify_interval;      //弹出通知消息的时间间隔
@@ -114,12 +124,12 @@ public:
 public:
     CTrafficMonitorApp();
 
-    void LoadLanguageConfig();
-    void LoadConfig();
+    void LoadLanguageConfig(CSettingsHelper& ini);
+    void LoadConfig(CSettingsHelper& ini);
     void SaveConfig();
-    void LoadPluginDisabledSettings();
+    void LoadPluginDisabledSettings(CSettingsHelper& ini);
 
-    void LoadGlobalConfig();
+    bool LoadGlobalConfig();
     void SaveGlobalConfig();
 
     int DPI(int pixel);
@@ -127,6 +137,7 @@ public:
     void DPIFromWindow(CWnd* pWnd);
     int GetDpi() const { return m_dpi; }
     void SetDPI(int dpi) { m_dpi = dpi; }
+    void CacheTaskbarDpi(int dpi) { m_cached_taskbar_dpi.store(dpi); }
 
     void CheckUpdate(bool message);     //检查更新，如果message为true，则在检查时弹出提示信息
     void CheckUpdateInThread(bool message); //在后台线程中检查更新
@@ -144,6 +155,27 @@ public:
     CString GetSystemInfoString();
 
     void InitMenuResourse();
+    void SyncModuleMenuChecks();        //同步模块菜单勾选状态
+    std::wstring GetPromptLibraryExePath() const;
+    bool RegisterPromptLibraryHotkey(bool notify_on_failure);
+    void UnregisterPromptLibraryHotkey();
+    void ApplyPromptLibraryEnabled(bool enable, bool notify);
+    void ApplyAdvancedSensorsEnabled();
+    std::wstring GetSensorsHelperPath() const;
+    void StartAdvancedSensors(const std::vector<std::string>& metrics, bool share);
+    void StopAdvancedSensors();
+    void PollAdvancedSensors();
+    void RefreshSensorDemand();
+    void SetSensorInspector(bool open);
+    CString SensorText(const SensorField& field) const;
+    CString SensorState(const SensorField& field) const;
+    double SensorNumber(const SensorField& field) const;
+    void ShowAdvancedSensorsStatus();
+    void OpenPromptLibrary(bool quick_capture, bool create = false);
+    void RememberPromptTarget(bool reset = false);
+    bool PromptHotkeyActive() const { return m_prompt_hotkey_registered; }
+    bool CaptureHotkeyActive() const { return m_capture_hotkey_registered; }
+    void ClosePromptLibraryPanel();
 
     //获取一个图标资源，如果资源还未加载，会自动加载。
     //由于本函数中使用了CTrafficMonitorApp::DPI函数，因此本函数必须确保在CTrafficMonitorApp::DPIFromWindow之后调用
@@ -181,6 +213,7 @@ private:
     bool m_no_multistart_warning{};         //如果为false，则永远都不会弹出“已经有一个程序正在运行”的警告提示
     bool m_exit_when_start_by_restart_manager{ true };      //如果程序被Windows重启管理器重新启动，则退出程序
     int m_dpi{ 96 };
+    std::atomic<int> m_cached_taskbar_dpi{0};
 
     bool m_checking_update{ false };        //是否正在检查更新
 
@@ -190,6 +223,24 @@ private:
 
     bool m_is_windows11_taskbar{ false };  //是否为Windows11的任务栏
     COLORREF m_theme_color{};
+    bool m_prompt_hotkey_registered{ false };   //提示词库全局热键是否已注册
+    bool m_capture_hotkey_registered{};
+    int m_plugin_worker_exit_code{ -1 };
+    HANDLE m_controller_lock{};
+    HANDLE m_profile_lock{};
+    HWND m_prompt_target{};
+    DWORD m_prompt_target_pid{};
+    HWINEVENTHOOK m_focus_hook{};
+    std::unique_ptr<tm_sensors::SensorWorkerClient> m_sensor_client;   //高级传感器隔离辅助进程客户端
+    std::map<std::string, tm_sensors::SensorValue> m_sensor_values;
+    std::vector<std::string> m_requested_metrics;
+    bool m_sensor_inspector{};
+    bool m_using_hwinfo{};
+    ULONGLONG m_next_sample_due{};
+    ULONGLONG m_last_sample_at{};
+    int64_t m_requested_snapshot{};
+    tm_gpu::Subscription::Request m_gpu_snapshot{};
+    unsigned m_sensor_interval{};
 
 // 重写
 public:

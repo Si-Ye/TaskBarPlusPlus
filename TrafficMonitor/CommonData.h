@@ -2,6 +2,7 @@
 #pragma once
 #include "stdafx.h"
 #include "TaskbarItemOrderHelper.h"
+#include "PdhHardwareQuery/GpuPolicy.h"
 
 struct Date
 {
@@ -333,6 +334,19 @@ struct TaskBarSettingData : public PublicSettingData
     int taskbar_left_space_win11{};         //Windows11下，任务栏小工具的宽度
     int taskbar_right_space_win11{};        //Windows11下，任务栏窗口距离任务栏右侧的宽度（仅当无法获取到任务栏TrayNotifyWnd窗口的位置时有效）
 
+    //任务栏安全布局（TaskbarCore）设置
+    bool taskbar_layout_engine{ true };         // 保留旧配置格式，Windows 11 始终启用安全布局
+    bool taskbar_compress_spacing{ true };      //空间不足时允许压缩项目间距
+    int usage_alert{ 0 };        //利用率高亮阈值，0 表示关闭
+    int temperature_alert{ 0 };  //温度高亮阈值，0 表示关闭
+    int taskbar_max_rows{ 2 };                  //布局最大行数
+    int taskbar_min_items{ 2 };                 //至少保留显示的项目数，放不下时隐藏任务栏窗口
+    int taskbar_show_stable_ticks{ 3 };         //从隐藏恢复/展开前需要的连续稳定探测次数
+    int taskbar_probe_ttl_ms{ 5000 };           //任务栏子窗口位置探测的缓存有效期（毫秒）
+    int taskbar_probe_max_stale_ms{ 30000 };    //探测持续失败时旧几何信息最长可用时间（毫秒）
+    int taskbar_retry_base_ms{ 1000 };          //嵌入任务栏失败时的基础重试间隔（毫秒）
+    int taskbar_retry_max_ms{ 30000 };          //嵌入任务栏失败时的最大重试间隔（毫秒）
+
     bool show_netspeed_figure{ false };     //是否显示网速占用图
     int netspeed_figure_max_value;          //网速占用图的最大值
     int netspeed_figure_max_value_unit{};   //网速占用图最大值的单位（0: KB, 1: MB）
@@ -350,7 +364,7 @@ struct TaskBarSettingData : public PublicSettingData
 //选项设置中“常规设置”的数据
 struct GeneralSettingData
 {
-    bool check_update_when_start{ true };
+    bool check_update_when_start{ false };
     int update_source{};                    //更新源。0: GitHub; 1: Gitee
     bool auto_run{ false };
     bool auto_run_by_task_scheduler{ false };   //是否通过任务计划程序实现开机自启
@@ -406,6 +420,26 @@ struct GeneralSettingData
     }
 
     StringSet connections_hide;     //用于保存哪些网络要从“选择网络连接”子菜单项中隐藏
+};
+
+//TaskBarPlusPlus: 模块开关设置（监控、提示词库、高级传感器）
+struct ModuleSettingData
+{
+    bool monitor_enabled{ true };              //监控模块总开关（关闭后停止定时采集、硬件轮询与监控线程）
+    bool prompt_library_enabled{ false };      //提示词库开关（开启后注册全局热键并允许打开面板）
+    bool advanced_sensors_enabled{ false };    //高级传感器开关（独立隔离辅助进程，默认关闭）
+    bool gpu_counters_enabled{ false };
+    bool gpu_auto_enabled{ false };
+    tm_gpu::Mode GpuMode() const
+    {
+        return gpu_auto_enabled ? tm_gpu::Mode::Automatic :
+               (gpu_counters_enabled ? tm_gpu::Mode::All : tm_gpu::Mode::Idle);
+    }
+    bool hwinfo_shared_enabled{ false };
+    bool click_opens_prompts{ false };
+    bool portable_prompts{ false };
+    std::wstring trusted_inprocess_plugins;
+    std::wstring prompt_library_hotkey{ L"Ctrl+Alt+P" };   //打开提示词库的全局热键
 };
 
 //定义监控时间间隔有效的最大值和最小值

@@ -1,0 +1,9 @@
+prompt 7953553bd9ed81fa26dd91ab1835e13e16d2695ea3d98253317f794388be3461
+PASS 234004 characters, mixed CRLF/LF, combining marks, emoji, spaces and quoted tags
+PASS restore to damaged destination
+PASS preserve damaged original byte-for-byte
+PASS reject v2 schema without keys and preserve live library
+PASS reject restore while an independent SQLite client owns a write transaction
+PASS invalid final import row rolls back earlier rows
+PASS 17820985 byte JSON exported, reimported, six rows compared exactly
+PASS large invalid file rejected after final byte with no partial commit

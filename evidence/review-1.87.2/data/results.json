@@ -1,0 +1,1871 @@
+{
+  "logical_processors": 32,
+  "metrics_units": {
+    "private": "MiB",
+    "working": "MiB",
+    "cpu_pct": "machine-normalized percent"
+  },
+  "comparison": {
+    "official": {
+      "rounds": [
+        {
+          "seconds": 120.015,
+          "n": 121,
+          "cpu_pct": 0.063875,
+          "max_gap_s": 1.015,
+          "power": {
+            "AC": 121
+          },
+          "private": {
+            "low": 11.0469,
+            "high": 11.375,
+            "first": 11.375,
+            "last": 11.0547,
+            "median": 11.168
+          },
+          "working": {
+            "low": 37.8008,
+            "high": 37.9336,
+            "first": 37.9141,
+            "last": 37.8164,
+            "median": 37.8555
+          },
+          "handles": {
+            "low": 431.0,
+            "high": 439.0,
+            "first": 439.0,
+            "last": 431.0,
+            "median": 435.0
+          },
+          "threads": {
+            "low": 6.0,
+            "high": 14.0,
+            "first": 14.0,
+            "last": 6.0,
+            "median": 8.0
+          },
+          "gdi": {
+            "low": 122.0,
+            "high": 126.0,
+            "first": 122.0,
+            "last": 122.0,
+            "median": 122.0
+          },
+          "user": {
+            "low": 74.0,
+            "high": 74.0,
+            "first": 74.0,
+            "last": 74.0,
+            "median": 74.0
+          },
+          "width": {
+            "low": 472.0,
+            "high": 472.0,
+            "first": 472.0,
+            "last": 472.0,
+            "median": 472.0
+          },
+          "height": {
+            "low": 26.0,
+            "high": 26.0,
+            "first": 26.0,
+            "last": 26.0,
+            "median": 26.0
+          },
+          "count": {
+            "low": 1.0,
+            "high": 1.0,
+            "first": 1.0,
+            "last": 1.0,
+            "median": 1.0
+          },
+          "left": {
+            "low": 2.0,
+            "high": 2.0,
+            "first": 2.0,
+            "last": 2.0,
+            "median": 2.0
+          },
+          "reads": 4,
+          "writes": 3,
+          "read_bytes": 71,
+          "write_bytes": 107
+        },
+        {
+          "seconds": 120.0,
+          "n": 121,
+          "cpu_pct": 0.030518,
+          "max_gap_s": 1.016,
+          "power": {
+            "AC": 121
+          },
+          "private": {
+            "low": 11.0703,
+            "high": 11.5195,
+            "first": 11.375,
+            "last": 11.0898,
+            "median": 11.1875
+          },
+          "working": {
+            "low": 37.8906,
+            "high": 38.0508,
+            "first": 37.9844,
+            "last": 37.9414,
+            "median": 37.9648
+          },
+          "handles": {
+            "low": 430.0,
+            "high": 438.0,
+            "first": 438.0,
+            "last": 430.0,
+            "median": 434.0
+          },
+          "threads": {
+            "low": 6.0,
+            "high": 14.0,
+            "first": 14.0,
+            "last": 6.0,
+            "median": 8.0
+          },
+          "gdi": {
+            "low": 122.0,
+            "high": 126.0,
+            "first": 122.0,
+            "last": 122.0,
+            "median": 122.0
+          },
+          "user": {
+            "low": 74.0,
+            "high": 74.0,
+            "first": 74.0,
+            "last": 74.0,
+            "median": 74.0
+          },
+          "width": {
+            "low": 472.0,
+            "high": 472.0,
+            "first": 472.0,
+            "last": 472.0,
+            "median": 472.0
+          },
+          "height": {
+            "low": 26.0,
+            "high": 26.0,
+            "first": 26.0,
+            "last": 26.0,
+            "median": 26.0
+          },
+          "count": {
+            "low": 1.0,
+            "high": 1.0,
+            "first": 1.0,
+            "last": 1.0,
+            "median": 1.0
+          },
+          "left": {
+            "low": 2.0,
+            "high": 2.0,
+            "first": 2.0,
+            "last": 2.0,
+            "median": 2.0
+          },
+          "reads": 0,
+          "writes": 1,
+          "read_bytes": 0,
+          "write_bytes": 35
+        },
+        {
+          "seconds": 119.984,
+          "n": 121,
+          "cpu_pct": 0.052497,
+          "max_gap_s": 1.016,
+          "power": {
+            "AC": 121
+          },
+          "private": {
+            "low": 11.0391,
+            "high": 11.457,
+            "first": 11.2969,
+            "last": 11.3164,
+            "median": 11.3281
+          },
+          "working": {
+            "low": 37.7695,
+            "high": 38.0586,
+            "first": 37.8477,
+            "last": 37.7695,
+            "median": 37.8164
+          },
+          "handles": {
+            "low": 430.0,
+            "high": 438.0,
+            "first": 438.0,
+            "last": 430.0,
+            "median": 434.0
+          },
+          "threads": {
+            "low": 6.0,
+            "high": 14.0,
+            "first": 14.0,
+            "last": 6.0,
+            "median": 8.0
+          },
+          "gdi": {
+            "low": 122.0,
+            "high": 122.0,
+            "first": 122.0,
+            "last": 122.0,
+            "median": 122.0
+          },
+          "user": {
+            "low": 74.0,
+            "high": 74.0,
+            "first": 74.0,
+            "last": 74.0,
+            "median": 74.0
+          },
+          "width": {
+            "low": 472.0,
+            "high": 472.0,
+            "first": 472.0,
+            "last": 472.0,
+            "median": 472.0
+          },
+          "height": {
+            "low": 26.0,
+            "high": 26.0,
+            "first": 26.0,
+            "last": 26.0,
+            "median": 26.0
+          },
+          "count": {
+            "low": 1.0,
+            "high": 1.0,
+            "first": 1.0,
+            "last": 1.0,
+            "median": 1.0
+          },
+          "left": {
+            "low": 2.0,
+            "high": 2.0,
+            "first": 2.0,
+            "last": 2.0,
+            "median": 2.0
+          },
+          "reads": 0,
+          "writes": 0,
+          "read_bytes": 0,
+          "write_bytes": 0
+        }
+      ],
+      "cpu_pct": 0.052497,
+      "private": 11.1875,
+      "working": 37.8555,
+      "handles": 434.0,
+      "threads": 8.0,
+      "gdi": 122.0,
+      "user": 74.0,
+      "width": 472.0,
+      "height": 26.0
+    },
+    "base": {
+      "rounds": [
+        {
+          "seconds": 120.0,
+          "n": 121,
+          "cpu_pct": 0.059408,
+          "max_gap_s": 1.016,
+          "power": {
+            "AC": 121
+          },
+          "private": {
+            "low": 10.9883,
+            "high": 11.2578,
+            "first": 11.2539,
+            "last": 10.9883,
+            "median": 11.0547
+          },
+          "working": {
+            "low": 37.75,
+            "high": 37.8711,
+            "first": 37.8516,
+            "last": 37.8086,
+            "median": 37.8203
+          },
+          "handles": {
+            "low": 430.0,
+            "high": 438.0,
+            "first": 438.0,
+            "last": 430.0,
+            "median": 434.0
+          },
+          "threads": {
+            "low": 6.0,
+            "high": 14.0,
+            "first": 14.0,
+            "last": 6.0,
+            "median": 8.0
+          },
+          "gdi": {
+            "low": 122.0,
+            "high": 126.0,
+            "first": 122.0,
+            "last": 122.0,
+            "median": 122.0
+          },
+          "user": {
+            "low": 74.0,
+            "high": 74.0,
+            "first": 74.0,
+            "last": 74.0,
+            "median": 74.0
+          },
+          "width": {
+            "low": 472.0,
+            "high": 472.0,
+            "first": 472.0,
+            "last": 472.0,
+            "median": 472.0
+          },
+          "height": {
+            "low": 26.0,
+            "high": 26.0,
+            "first": 26.0,
+            "last": 26.0,
+            "median": 26.0
+          },
+          "count": {
+            "low": 1.0,
+            "high": 1.0,
+            "first": 1.0,
+            "last": 1.0,
+            "median": 1.0
+          },
+          "left": {
+            "low": 2.0,
+            "high": 2.0,
+            "first": 2.0,
+            "last": 2.0,
+            "median": 2.0
+          },
+          "reads": 0,
+          "writes": 0,
+          "read_bytes": 0,
+          "write_bytes": 0
+        },
+        {
+          "seconds": 120.0,
+          "n": 121,
+          "cpu_pct": 0.05127,
+          "max_gap_s": 1.016,
+          "power": {
+            "AC": 121
+          },
+          "private": {
+            "low": 11.043,
+            "high": 11.4805,
+            "first": 11.4805,
+            "last": 11.043,
+            "median": 11.2812
+          },
+          "working": {
+            "low": 37.8555,
+            "high": 38.1055,
+            "first": 37.9531,
+            "last": 37.8672,
+            "median": 37.9062
+          },
+          "handles": {
+            "low": 430.0,
+            "high": 438.0,
+            "first": 438.0,
+            "last": 430.0,
+            "median": 434.0
+          },
+          "threads": {
+            "low": 6.0,
+            "high": 14.0,
+            "first": 14.0,
+            "last": 6.0,
+            "median": 8.0
+          },
+          "gdi": {
+            "low": 122.0,
+            "high": 122.0,
+            "first": 122.0,
+            "last": 122.0,
+            "median": 122.0
+          },
+          "user": {
+            "low": 74.0,
+            "high": 74.0,
+            "first": 74.0,
+            "last": 74.0,
+            "median": 74.0
+          },
+          "width": {
+            "low": 472.0,
+            "high": 472.0,
+            "first": 472.0,
+            "last": 472.0,
+            "median": 472.0
+          },
+          "height": {
+            "low": 26.0,
+            "high": 26.0,
+            "first": 26.0,
+            "last": 26.0,
+            "median": 26.0
+          },
+          "count": {
+            "low": 1.0,
+            "high": 1.0,
+            "first": 1.0,
+            "last": 1.0,
+            "median": 1.0
+          },
+          "left": {
+            "low": 2.0,
+            "high": 2.0,
+            "first": 2.0,
+            "last": 2.0,
+            "median": 2.0
+          },
+          "reads": 0,
+          "writes": 1,
+          "read_bytes": 0,
+          "write_bytes": 34
+        },
+        {
+          "seconds": 120.0,
+          "n": 121,
+          "cpu_pct": 0.030111,
+          "max_gap_s": 1.015,
+          "power": {
+            "AC": 121
+          },
+          "private": {
+            "low": 11.0742,
+            "high": 11.3867,
+            "first": 11.3086,
+            "last": 11.1914,
+            "median": 11.1172
+          },
+          "working": {
+            "low": 37.8125,
+            "high": 38.2617,
+            "first": 37.875,
+            "last": 38.0742,
+            "median": 37.8945
+          },
+          "handles": {
+            "low": 430.0,
+            "high": 438.0,
+            "first": 438.0,
+            "last": 430.0,
+            "median": 434.0
+          },
+          "threads": {
+            "low": 6.0,
+            "high": 14.0,
+            "first": 14.0,
+            "last": 6.0,
+            "median": 8.0
+          },
+          "gdi": {
+            "low": 122.0,
+            "high": 126.0,
+            "first": 122.0,
+            "last": 122.0,
+            "median": 122.0
+          },
+          "user": {
+            "low": 74.0,
+            "high": 74.0,
+            "first": 74.0,
+            "last": 74.0,
+            "median": 74.0
+          },
+          "width": {
+            "low": 472.0,
+            "high": 472.0,
+            "first": 472.0,
+            "last": 472.0,
+            "median": 472.0
+          },
+          "height": {
+            "low": 26.0,
+            "high": 26.0,
+            "first": 26.0,
+            "last": 26.0,
+            "median": 26.0
+          },
+          "count": {
+            "low": 1.0,
+            "high": 1.0,
+            "first": 1.0,
+            "last": 1.0,
+            "median": 1.0
+          },
+          "left": {
+            "low": 2.0,
+            "high": 2.0,
+            "first": 2.0,
+            "last": 2.0,
+            "median": 2.0
+          },
+          "reads": 0,
+          "writes": 1,
+          "read_bytes": 0,
+          "write_bytes": 36
+        }
+      ],
+      "cpu_pct": 0.05127,
+      "private": 11.1172,
+      "working": 37.8945,
+      "handles": 434.0,
+      "threads": 8.0,
+      "gdi": 122.0,
+      "user": 74.0,
+      "width": 472.0,
+      "height": 26.0
+    },
+    "patch": {
+      "rounds": [
+        {
+          "seconds": 120.0,
+          "n": 121,
+          "cpu_pct": 0.036214,
+          "max_gap_s": 1.016,
+          "power": {
+            "AC": 121
+          },
+          "private": {
+            "low": 18.5469,
+            "high": 19.168,
+            "first": 19.0156,
+            "last": 18.8711,
+            "median": 19.0781
+          },
+          "working": {
+            "low": 58.0664,
+            "high": 58.4648,
+            "first": 58.207,
+            "last": 58.2422,
+            "median": 58.418
+          },
+          "handles": {
+            "low": 581.0,
+            "high": 600.0,
+            "first": 600.0,
+            "last": 581.0,
+            "median": 589.0
+          },
+          "threads": {
+            "low": 17.0,
+            "high": 28.0,
+            "first": 28.0,
+            "last": 17.0,
+            "median": 23.0
+          },
+          "gdi": {
+            "low": 121.0,
+            "high": 121.0,
+            "first": 121.0,
+            "last": 121.0,
+            "median": 121.0
+          },
+          "user": {
+            "low": 114.0,
+            "high": 116.0,
+            "first": 116.0,
+            "last": 114.0,
+            "median": 115.0
+          },
+          "width": {
+            "low": 482.0,
+            "high": 482.0,
+            "first": 482.0,
+            "last": 482.0,
+            "median": 482.0
+          },
+          "height": {
+            "low": 26.0,
+            "high": 26.0,
+            "first": 26.0,
+            "last": 26.0,
+            "median": 26.0
+          },
+          "count": {
+            "low": 2.0,
+            "high": 2.0,
+            "first": 2.0,
+            "last": 2.0,
+            "median": 2.0
+          },
+          "left": {
+            "low": 108.0,
+            "high": 108.0,
+            "first": 108.0,
+            "last": 108.0,
+            "median": 108.0
+          },
+          "reads": 1176,
+          "writes": 1753,
+          "read_bytes": 80883,
+          "write_bytes": 367549
+        },
+        {
+          "seconds": 120.0,
+          "n": 121,
+          "cpu_pct": 0.021566,
+          "max_gap_s": 1.016,
+          "power": {
+            "AC": 121
+          },
+          "private": {
+            "low": 18.1719,
+            "high": 18.9766,
+            "first": 18.4766,
+            "last": 18.6172,
+            "median": 18.8008
+          },
+          "working": {
+            "low": 57.418,
+            "high": 57.8047,
+            "first": 57.5352,
+            "last": 57.6367,
+            "median": 57.7227
+          },
+          "handles": {
+            "low": 571.0,
+            "high": 590.0,
+            "first": 590.0,
+            "last": 571.0,
+            "median": 579.0
+          },
+          "threads": {
+            "low": 17.0,
+            "high": 28.0,
+            "first": 28.0,
+            "last": 17.0,
+            "median": 23.0
+          },
+          "gdi": {
+            "low": 121.0,
+            "high": 121.0,
+            "first": 121.0,
+            "last": 121.0,
+            "median": 121.0
+          },
+          "user": {
+            "low": 114.0,
+            "high": 116.0,
+            "first": 116.0,
+            "last": 114.0,
+            "median": 115.0
+          },
+          "width": {
+            "low": 482.0,
+            "high": 482.0,
+            "first": 482.0,
+            "last": 482.0,
+            "median": 482.0
+          },
+          "height": {
+            "low": 26.0,
+            "high": 26.0,
+            "first": 26.0,
+            "last": 26.0,
+            "median": 26.0
+          },
+          "count": {
+            "low": 2.0,
+            "high": 2.0,
+            "first": 2.0,
+            "last": 2.0,
+            "median": 2.0
+          },
+          "left": {
+            "low": 108.0,
+            "high": 108.0,
+            "first": 108.0,
+            "last": 108.0,
+            "median": 108.0
+          },
+          "reads": 1176,
+          "writes": 1752,
+          "read_bytes": 80866,
+          "write_bytes": 367498
+        },
+        {
+          "seconds": 120.0,
+          "n": 121,
+          "cpu_pct": 0.027262,
+          "max_gap_s": 1.016,
+          "power": {
+            "AC": 121
+          },
+          "private": {
+            "low": 18.7266,
+            "high": 19.3008,
+            "first": 18.9414,
+            "last": 19.0312,
+            "median": 19.1445
+          },
+          "working": {
+            "low": 57.3906,
+            "high": 57.8359,
+            "first": 57.418,
+            "last": 57.7578,
+            "median": 57.7578
+          },
+          "handles": {
+            "low": 579.0,
+            "high": 590.0,
+            "first": 590.0,
+            "last": 580.0,
+            "median": 584.0
+          },
+          "threads": {
+            "low": 20.0,
+            "high": 28.0,
+            "first": 28.0,
+            "last": 20.0,
+            "median": 24.0
+          },
+          "gdi": {
+            "low": 121.0,
+            "high": 121.0,
+            "first": 121.0,
+            "last": 121.0,
+            "median": 121.0
+          },
+          "user": {
+            "low": 114.0,
+            "high": 116.0,
+            "first": 116.0,
+            "last": 114.0,
+            "median": 115.0
+          },
+          "width": {
+            "low": 482.0,
+            "high": 482.0,
+            "first": 482.0,
+            "last": 482.0,
+            "median": 482.0
+          },
+          "height": {
+            "low": 26.0,
+            "high": 26.0,
+            "first": 26.0,
+            "last": 26.0,
+            "median": 26.0
+          },
+          "count": {
+            "low": 2.0,
+            "high": 2.0,
+            "first": 2.0,
+            "last": 2.0,
+            "median": 2.0
+          },
+          "left": {
+            "low": 108.0,
+            "high": 108.0,
+            "first": 108.0,
+            "last": 108.0,
+            "median": 108.0
+          },
+          "reads": 1181,
+          "writes": 1758,
+          "read_bytes": 81009,
+          "write_bytes": 367780
+        }
+      ],
+      "cpu_pct": 0.027262,
+      "private": 19.0781,
+      "working": 57.7578,
+      "handles": 584.0,
+      "threads": 23.0,
+      "gdi": 121.0,
+      "user": 115.0,
+      "width": 482.0,
+      "height": 26.0
+    }
+  },
+  "live": {
+    "seconds": 1800.031,
+    "n": 886,
+    "cpu_pct": 0.063313,
+    "max_gap_s": 2.157,
+    "power": {
+      "AC": 886
+    },
+    "private": {
+      "low": 12.0352,
+      "high": 15.7188,
+      "first": 12.2344,
+      "last": 14.3945,
+      "median": 13.457
+    },
+    "working": {
+      "low": 51.5898,
+      "high": 59.0234,
+      "first": 51.6445,
+      "last": 57.1211,
+      "median": 56.418
+    },
+    "handles": {
+      "low": 566.0,
+      "high": 606.0,
+      "first": 581.0,
+      "last": 593.0,
+      "median": 593.0
+    },
+    "threads": {
+      "low": 15.0,
+      "high": 24.0,
+      "first": 24.0,
+      "last": 16.0,
+      "median": 18.0
+    },
+    "gdi": {
+      "low": 121.0,
+      "high": 148.0,
+      "first": 121.0,
+      "last": 132.0,
+      "median": 132.0
+    },
+    "user": {
+      "low": 117.0,
+      "high": 156.0,
+      "first": 119.0,
+      "last": 118.0,
+      "median": 118.0
+    },
+    "height": {
+      "low": 44.0,
+      "high": 44.0,
+      "first": 44.0,
+      "last": 44.0,
+      "median": 44.0
+    },
+    "panels": {
+      "low": 0.0,
+      "high": 1.0,
+      "first": 0.0,
+      "last": 0.0,
+      "median": 0.0
+    },
+    "helpers": {
+      "low": 0.0,
+      "high": 1.0,
+      "first": 1.0,
+      "last": 1.0,
+      "median": 1.0
+    },
+    "workers": {
+      "low": 0.0,
+      "high": 0.0,
+      "first": 0.0,
+      "last": 0.0,
+      "median": 0.0
+    },
+    "group_private": {
+      "low": 12.3984,
+      "high": 24.293,
+      "first": 19.5859,
+      "last": 21.8398,
+      "median": 20.6875
+    },
+    "group_working": {
+      "low": 52.1445,
+      "high": 94.2109,
+      "first": 66.0273,
+      "last": 71.8047,
+      "median": 70.793
+    },
+    "group_handles": {
+      "low": 568.0,
+      "high": 973.0,
+      "first": 706.0,
+      "last": 716.0,
+      "median": 716.0
+    },
+    "group_threads": {
+      "low": 16.0,
+      "high": 36.0,
+      "first": 29.0,
+      "last": 19.0,
+      "median": 22.0
+    },
+    "group_gdi": {
+      "low": 121.0,
+      "high": 174.0,
+      "first": 121.0,
+      "last": 132.0,
+      "median": 132.0
+    },
+    "group_user": {
+      "low": 117.0,
+      "high": 178.0,
+      "first": 121.0,
+      "last": 120.0,
+      "median": 120.0
+    },
+    "left": {
+      "low": 2.0,
+      "high": 2.0,
+      "first": 2.0,
+      "last": 2.0,
+      "median": 2.0
+    },
+    "right": {
+      "low": 261.0,
+      "high": 261.0,
+      "first": 261.0,
+      "last": 261.0,
+      "median": 261.0
+    },
+    "reads": 42396,
+    "writes": 79633,
+    "read_bytes": 11464836,
+    "write_bytes": 9491135,
+    "group_cpu_pct": 0.073295,
+    "group_changes": 12,
+    "hits_27": 878,
+    "single_visible": 883,
+    "hidden_child": 3,
+    "visible_bad_hits": 5,
+    "missing_child": 0,
+    "duplicate_child": 0,
+    "outside_cover": 5,
+    "bad_target_in_shell": 3,
+    "settings_foreground_samples": 0,
+    "panel_foreground_samples": 8,
+    "search_focused_samples": 8,
+    "group_cpu_adjacent_pct": 0.068456,
+    "group_covered_seconds": 1781.765
+  },
+  "pre_fix_soak": {
+    "seconds": 300.031,
+    "n": 149,
+    "cpu_pct": 0.047358,
+    "max_gap_s": 2.14,
+    "power": {
+      "AC": 149
+    },
+    "private": {
+      "low": 27.2344,
+      "high": 27.2891,
+      "first": 27.2891,
+      "last": 27.2891,
+      "median": 27.2617
+    },
+    "working": {
+      "low": 53.0312,
+      "high": 61.8633,
+      "first": 61.8594,
+      "last": 53.0312,
+      "median": 61.8477
+    },
+    "handles": {
+      "low": 593.0,
+      "high": 593.0,
+      "first": 593.0,
+      "last": 593.0,
+      "median": 593.0
+    },
+    "threads": {
+      "low": 15.0,
+      "high": 16.0,
+      "first": 16.0,
+      "last": 16.0,
+      "median": 15.0
+    },
+    "gdi": {
+      "low": 121.0,
+      "high": 121.0,
+      "first": 121.0,
+      "last": 121.0,
+      "median": 121.0
+    },
+    "user": {
+      "low": 117.0,
+      "high": 117.0,
+      "first": 117.0,
+      "last": 117.0,
+      "median": 117.0
+    },
+    "height": {
+      "low": 44.0,
+      "high": 44.0,
+      "first": 44.0,
+      "last": 44.0,
+      "median": 44.0
+    },
+    "panels": {
+      "low": 0.0,
+      "high": 0.0,
+      "first": 0.0,
+      "last": 0.0,
+      "median": 0.0
+    },
+    "helpers": {
+      "low": 0.0,
+      "high": 0.0,
+      "first": 0.0,
+      "last": 0.0,
+      "median": 0.0
+    },
+    "workers": {
+      "low": 0.0,
+      "high": 0.0,
+      "first": 0.0,
+      "last": 0.0,
+      "median": 0.0
+    },
+    "group_private": {
+      "low": 27.2344,
+      "high": 27.2891,
+      "first": 27.2891,
+      "last": 27.2891,
+      "median": 27.2617
+    },
+    "group_working": {
+      "low": 53.0312,
+      "high": 61.8633,
+      "first": 61.8594,
+      "last": 53.0312,
+      "median": 61.8477
+    },
+    "group_handles": {
+      "low": 593.0,
+      "high": 593.0,
+      "first": 593.0,
+      "last": 593.0,
+      "median": 593.0
+    },
+    "group_threads": {
+      "low": 15.0,
+      "high": 16.0,
+      "first": 16.0,
+      "last": 16.0,
+      "median": 15.0
+    },
+    "group_gdi": {
+      "low": 121.0,
+      "high": 121.0,
+      "first": 121.0,
+      "last": 121.0,
+      "median": 121.0
+    },
+    "group_user": {
+      "low": 117.0,
+      "high": 117.0,
+      "first": 117.0,
+      "last": 117.0,
+      "median": 117.0
+    },
+    "left": {
+      "low": 2.0,
+      "high": 2.0,
+      "first": 2.0,
+      "last": 2.0,
+      "median": 2.0
+    },
+    "right": {
+      "low": 263.0,
+      "high": 263.0,
+      "first": 263.0,
+      "last": 263.0,
+      "median": 263.0
+    },
+    "reads": 3881,
+    "writes": 8575,
+    "read_bytes": 318886,
+    "write_bytes": 1388101,
+    "hits_27": 149,
+    "single_visible": 149,
+    "hidden_child": 0,
+    "visible_bad_hits": 0,
+    "missing_child": 0,
+    "duplicate_child": 0,
+    "outside_cover": 0,
+    "bad_target_in_shell": 0,
+    "settings_foreground_samples": 0,
+    "panel_foreground_samples": 0,
+    "search_focused_samples": 0,
+    "group_cpu_adjacent_pct": 0.047358,
+    "group_covered_seconds": 300.031
+  },
+  "live_first_five_minutes": {
+    "seconds": 300.375,
+    "n": 149,
+    "cpu_pct": 0.026984,
+    "max_gap_s": 2.062,
+    "power": {
+      "AC": 149
+    },
+    "private": {
+      "low": 12.0352,
+      "high": 12.3945,
+      "first": 12.2344,
+      "last": 12.1914,
+      "median": 12.1094
+    },
+    "working": {
+      "low": 51.5898,
+      "high": 52.0156,
+      "first": 51.6445,
+      "last": 52.0156,
+      "median": 51.6406
+    },
+    "handles": {
+      "low": 566.0,
+      "high": 581.0,
+      "first": 581.0,
+      "last": 566.0,
+      "median": 566.0
+    },
+    "threads": {
+      "low": 15.0,
+      "high": 24.0,
+      "first": 24.0,
+      "last": 18.0,
+      "median": 15.0
+    },
+    "gdi": {
+      "low": 121.0,
+      "high": 121.0,
+      "first": 121.0,
+      "last": 121.0,
+      "median": 121.0
+    },
+    "user": {
+      "low": 117.0,
+      "high": 119.0,
+      "first": 119.0,
+      "last": 117.0,
+      "median": 117.0
+    },
+    "height": {
+      "low": 44.0,
+      "high": 44.0,
+      "first": 44.0,
+      "last": 44.0,
+      "median": 44.0
+    },
+    "panels": {
+      "low": 0.0,
+      "high": 0.0,
+      "first": 0.0,
+      "last": 0.0,
+      "median": 0.0
+    },
+    "helpers": {
+      "low": 1.0,
+      "high": 1.0,
+      "first": 1.0,
+      "last": 1.0,
+      "median": 1.0
+    },
+    "workers": {
+      "low": 0.0,
+      "high": 0.0,
+      "first": 0.0,
+      "last": 0.0,
+      "median": 0.0
+    },
+    "group_private": {
+      "low": 19.3516,
+      "high": 19.8281,
+      "first": 19.5859,
+      "last": 19.8047,
+      "median": 19.4961
+    },
+    "group_working": {
+      "low": 65.8984,
+      "high": 66.668,
+      "first": 66.0273,
+      "last": 66.625,
+      "median": 66.0547
+    },
+    "group_handles": {
+      "low": 689.0,
+      "high": 706.0,
+      "first": 706.0,
+      "last": 689.0,
+      "median": 689.0
+    },
+    "group_threads": {
+      "low": 18.0,
+      "high": 29.0,
+      "first": 29.0,
+      "last": 23.0,
+      "median": 18.0
+    },
+    "group_gdi": {
+      "low": 121.0,
+      "high": 121.0,
+      "first": 121.0,
+      "last": 121.0,
+      "median": 121.0
+    },
+    "group_user": {
+      "low": 119.0,
+      "high": 121.0,
+      "first": 121.0,
+      "last": 119.0,
+      "median": 119.0
+    },
+    "left": {
+      "low": 2.0,
+      "high": 2.0,
+      "first": 2.0,
+      "last": 2.0,
+      "median": 2.0
+    },
+    "right": {
+      "low": 261.0,
+      "high": 261.0,
+      "first": 261.0,
+      "last": 261.0,
+      "median": 261.0
+    },
+    "reads": 4253,
+    "writes": 8852,
+    "read_bytes": 375189,
+    "write_bytes": 1300199,
+    "group_cpu_pct": 0.032186,
+    "group_changes": 0,
+    "group_reads": 4553,
+    "group_writes": 9152,
+    "group_read_bytes": 395230,
+    "group_write_bytes": 1380354,
+    "hits_27": 149,
+    "single_visible": 149,
+    "hidden_child": 0,
+    "visible_bad_hits": 0,
+    "missing_child": 0,
+    "duplicate_child": 0,
+    "outside_cover": 0,
+    "bad_target_in_shell": 0,
+    "settings_foreground_samples": 0,
+    "panel_foreground_samples": 0,
+    "search_focused_samples": 0,
+    "group_cpu_adjacent_pct": 0.032186,
+    "group_covered_seconds": 300.375
+  },
+  "after_comparison": {
+    "seconds": 300.031,
+    "n": 149,
+    "cpu_pct": 0.025713,
+    "max_gap_s": 2.063,
+    "power": {
+      "AC": 149
+    },
+    "private": {
+      "low": 14.3672,
+      "high": 14.4414,
+      "first": 14.3945,
+      "last": 14.4414,
+      "median": 14.3672
+    },
+    "working": {
+      "low": 53.0391,
+      "high": 57.1211,
+      "first": 57.1211,
+      "last": 53.0586,
+      "median": 53.0547
+    },
+    "handles": {
+      "low": 593.0,
+      "high": 594.0,
+      "first": 593.0,
+      "last": 593.0,
+      "median": 593.0
+    },
+    "threads": {
+      "low": 15.0,
+      "high": 16.0,
+      "first": 16.0,
+      "last": 16.0,
+      "median": 15.0
+    },
+    "gdi": {
+      "low": 132.0,
+      "high": 132.0,
+      "first": 132.0,
+      "last": 132.0,
+      "median": 132.0
+    },
+    "user": {
+      "low": 118.0,
+      "high": 118.0,
+      "first": 118.0,
+      "last": 118.0,
+      "median": 118.0
+    },
+    "height": {
+      "low": 44.0,
+      "high": 44.0,
+      "first": 44.0,
+      "last": 44.0,
+      "median": 44.0
+    },
+    "panels": {
+      "low": 0.0,
+      "high": 0.0,
+      "first": 0.0,
+      "last": 0.0,
+      "median": 0.0
+    },
+    "helpers": {
+      "low": 1.0,
+      "high": 1.0,
+      "first": 1.0,
+      "last": 1.0,
+      "median": 1.0
+    },
+    "workers": {
+      "low": 0.0,
+      "high": 0.0,
+      "first": 0.0,
+      "last": 0.0,
+      "median": 0.0
+    },
+    "group_private": {
+      "low": 21.7109,
+      "high": 21.8867,
+      "first": 21.8398,
+      "last": 21.8867,
+      "median": 21.8125
+    },
+    "group_working": {
+      "low": 67.582,
+      "high": 71.8242,
+      "first": 71.8047,
+      "last": 67.6719,
+      "median": 67.6719
+    },
+    "group_handles": {
+      "low": 716.0,
+      "high": 717.0,
+      "first": 716.0,
+      "last": 716.0,
+      "median": 716.0
+    },
+    "group_threads": {
+      "low": 18.0,
+      "high": 19.0,
+      "first": 19.0,
+      "last": 19.0,
+      "median": 18.0
+    },
+    "group_gdi": {
+      "low": 132.0,
+      "high": 132.0,
+      "first": 132.0,
+      "last": 132.0,
+      "median": 132.0
+    },
+    "group_user": {
+      "low": 120.0,
+      "high": 120.0,
+      "first": 120.0,
+      "last": 120.0,
+      "median": 120.0
+    },
+    "left": {
+      "low": 2.0,
+      "high": 2.0,
+      "first": 2.0,
+      "last": 2.0,
+      "median": 2.0
+    },
+    "right": {
+      "low": 261.0,
+      "high": 261.0,
+      "first": 261.0,
+      "last": 261.0,
+      "median": 261.0
+    },
+    "reads": 3506,
+    "writes": 7375,
+    "read_bytes": 348718,
+    "write_bytes": 1255702,
+    "group_cpu_pct": 0.031898,
+    "group_changes": 0,
+    "group_reads": 3806,
+    "group_writes": 7675,
+    "group_read_bytes": 368818,
+    "group_write_bytes": 1335937,
+    "hits_27": 149,
+    "single_visible": 149,
+    "hidden_child": 0,
+    "visible_bad_hits": 0,
+    "missing_child": 0,
+    "duplicate_child": 0,
+    "outside_cover": 0,
+    "bad_target_in_shell": 0,
+    "settings_foreground_samples": 0,
+    "panel_foreground_samples": 0,
+    "search_focused_samples": 0,
+    "group_cpu_adjacent_pct": 0.031898,
+    "group_covered_seconds": 300.031
+  },
+  "isolated": {
+    "basic": {
+      "interval_s": 20.687,
+      "samples": 21,
+      "cpu_percent": 0.01416,
+      "private_MiB": {
+        "median": 12.914,
+        "first": 12.914,
+        "last": 13.004,
+        "low": 12.914,
+        "high": 13.004
+      },
+      "working_MiB": {
+        "median": 47.754,
+        "first": 47.754,
+        "last": 47.812,
+        "low": 47.754,
+        "high": 47.812
+      },
+      "handles": {
+        "median": 538.0,
+        "first": 538.0,
+        "last": 538.0,
+        "low": 538.0,
+        "high": 538.0
+      },
+      "threads": {
+        "median": 21.0,
+        "first": 21.0,
+        "last": 21.0,
+        "low": 21.0,
+        "high": 21.0
+      },
+      "reads": 0,
+      "writes": 0,
+      "processes": [
+        "TrafficMonitor.exe"
+      ]
+    },
+    "paused": {
+      "interval_s": 20.578,
+      "samples": 21,
+      "cpu_percent": 0.00237,
+      "private_MiB": {
+        "median": 12.938,
+        "first": 12.969,
+        "last": 12.938,
+        "low": 12.938,
+        "high": 12.969
+      },
+      "working_MiB": {
+        "median": 47.875,
+        "first": 47.914,
+        "last": 47.875,
+        "low": 47.875,
+        "high": 47.914
+      },
+      "handles": {
+        "median": 523.0,
+        "first": 530.0,
+        "last": 523.0,
+        "low": 523.0,
+        "high": 530.0
+      },
+      "threads": {
+        "median": 19.0,
+        "first": 20.0,
+        "last": 19.0,
+        "low": 19.0,
+        "high": 20.0
+      },
+      "reads": 0,
+      "writes": 0,
+      "processes": [
+        "TrafficMonitor.exe"
+      ]
+    },
+    "panel-open": {
+      "interval_s": 20.86,
+      "samples": 21,
+      "cpu_percent": 0.0117,
+      "private_MiB": {
+        "median": 15.613,
+        "first": 15.613,
+        "last": 15.555,
+        "low": 15.555,
+        "high": 15.617
+      },
+      "working_MiB": {
+        "median": 66.652,
+        "first": 66.59,
+        "last": 66.594,
+        "low": 66.59,
+        "high": 66.66
+      },
+      "handles": {
+        "median": 732.0,
+        "first": 732.0,
+        "last": 730.0,
+        "low": 728.0,
+        "high": 732.0
+      },
+      "threads": {
+        "median": 26.0,
+        "first": 26.0,
+        "last": 24.0,
+        "low": 24.0,
+        "high": 26.0
+      },
+      "reads": 0,
+      "writes": 0,
+      "processes": [
+        "PromptLibrary.exe",
+        "TrafficMonitor.exe"
+      ]
+    },
+    "panel-closed": {
+      "interval_s": 20.562,
+      "samples": 21,
+      "cpu_percent": 0.019,
+      "private_MiB": {
+        "median": 13.141,
+        "first": 13.176,
+        "last": 13.102,
+        "low": 13.102,
+        "high": 13.176
+      },
+      "working_MiB": {
+        "median": 50.672,
+        "first": 50.691,
+        "last": 50.648,
+        "low": 50.648,
+        "high": 50.691
+      },
+      "handles": {
+        "median": 558.0,
+        "first": 565.0,
+        "last": 558.0,
+        "low": 558.0,
+        "high": 565.0
+      },
+      "threads": {
+        "median": 18.0,
+        "first": 19.0,
+        "last": 17.0,
+        "low": 17.0,
+        "high": 19.0
+      },
+      "reads": 0,
+      "writes": 0,
+      "processes": [
+        "TrafficMonitor.exe"
+      ]
+    },
+    "sensor-view": {
+      "interval_s": 21.141,
+      "samples": 21,
+      "cpu_percent": 0.01155,
+      "private_MiB": {
+        "median": 20.617,
+        "first": 20.586,
+        "last": 20.621,
+        "low": 20.586,
+        "high": 20.621
+      },
+      "working_MiB": {
+        "median": 66.012,
+        "first": 65.887,
+        "last": 66.02,
+        "low": 65.887,
+        "high": 66.02
+      },
+      "handles": {
+        "median": 772.0,
+        "first": 772.0,
+        "last": 772.0,
+        "low": 772.0,
+        "high": 772.0
+      },
+      "threads": {
+        "median": 25.0,
+        "first": 25.0,
+        "last": 25.0,
+        "low": 25.0,
+        "high": 25.0
+      },
+      "reads": 44,
+      "writes": 45,
+      "processes": [
+        "TrafficMonitor.exe",
+        "TrafficMonitorSensors.exe"
+      ]
+    },
+    "sensor-closed": {
+      "interval_s": 20.531,
+      "samples": 21,
+      "cpu_percent": 0.01427,
+      "private_MiB": {
+        "median": 14.0,
+        "first": 14.0,
+        "last": 13.82,
+        "low": 13.82,
+        "high": 14.0
+      },
+      "working_MiB": {
+        "median": 51.887,
+        "first": 51.887,
+        "last": 51.789,
+        "low": 51.789,
+        "high": 51.891
+      },
+      "handles": {
+        "median": 560.0,
+        "first": 560.0,
+        "last": 550.0,
+        "low": 550.0,
+        "high": 560.0
+      },
+      "threads": {
+        "median": 17.0,
+        "first": 17.0,
+        "last": 11.0,
+        "low": 11.0,
+        "high": 17.0
+      },
+      "reads": 0,
+      "writes": 0,
+      "processes": [
+        "TrafficMonitor.exe"
+      ]
+    },
+    "isolated-demo": {
+      "interval_s": 21.093,
+      "samples": 21,
+      "cpu_percent": 0.00926,
+      "private_MiB": {
+        "median": 17.742,
+        "first": 17.742,
+        "last": 17.711,
+        "low": 17.711,
+        "high": 17.742
+      },
+      "working_MiB": {
+        "median": 67.324,
+        "first": 67.316,
+        "last": 67.305,
+        "low": 67.297,
+        "high": 67.332
+      },
+      "handles": {
+        "median": 806.0,
+        "first": 806.0,
+        "last": 799.0,
+        "low": 799.0,
+        "high": 806.0
+      },
+      "threads": {
+        "median": 28.0,
+        "first": 28.0,
+        "last": 27.0,
+        "low": 27.0,
+        "high": 28.0
+      },
+      "reads": 0,
+      "writes": 0,
+      "processes": [
+        "TrafficMonitor.exe",
+        "TrafficMonitor.exe"
+      ]
+    }
+  },
+  "cycles": {
+    "panel": {
+      "cycles": 40,
+      "handles": {
+        "first": 564,
+        "last": 565,
+        "low": 564,
+        "high": 565
+      },
+      "threads": {
+        "first": 19,
+        "last": 19,
+        "low": 19,
+        "high": 19
+      },
+      "gdi": {
+        "first": 150,
+        "last": 150,
+        "low": 150,
+        "high": 150
+      },
+      "user": {
+        "first": 113,
+        "last": 113,
+        "low": 113,
+        "high": 113
+      },
+      "private": {
+        "first": 13651968,
+        "last": 13815808,
+        "low": 13651968,
+        "high": 13815808
+      },
+      "working": {
+        "first": 53018624,
+        "last": 53153792,
+        "low": 53018624,
+        "high": 53153792
+      },
+      "children": {
+        "first": 0,
+        "last": 0,
+        "low": 0,
+        "high": 0
+      }
+    },
+    "paused": {
+      "cycles": 20,
+      "handles": {
+        "first": 544,
+        "last": 544,
+        "low": 544,
+        "high": 544
+      },
+      "threads": {
+        "first": 10,
+        "last": 12,
+        "low": 10,
+        "high": 12
+      },
+      "gdi": {
+        "first": 153,
+        "last": 154,
+        "low": 153,
+        "high": 154
+      },
+      "user": {
+        "first": 105,
+        "last": 105,
+        "low": 105,
+        "high": 105
+      },
+      "private": {
+        "first": 14458880,
+        "last": 14168064,
+        "low": 13934592,
+        "high": 14520320
+      },
+      "working": {
+        "first": 54284288,
+        "last": 54120448,
+        "low": 53891072,
+        "high": 54345728
+      },
+      "children": {
+        "first": 0,
+        "last": 0,
+        "low": 0,
+        "high": 0
+      }
+    },
+    "resumed": {
+      "cycles": 20,
+      "handles": {
+        "first": 550,
+        "last": 550,
+        "low": 550,
+        "high": 550
+      },
+      "threads": {
+        "first": 11,
+        "last": 13,
+        "low": 11,
+        "high": 13
+      },
+      "gdi": {
+        "first": 153,
+        "last": 154,
+        "low": 153,
+        "high": 154
+      },
+      "user": {
+        "first": 109,
+        "last": 109,
+        "low": 109,
+        "high": 109
+      },
+      "private": {
+        "first": 14487552,
+        "last": 14200832,
+        "low": 14196736,
+        "high": 14553088
+      },
+      "working": {
+        "first": 54317056,
+        "last": 54140928,
+        "low": 54095872,
+        "high": 54366208
+      },
+      "children": {
+        "first": 0,
+        "last": 0,
+        "low": 0,
+        "high": 0
+      }
+    },
+    "inspector": {
+      "cycles": 20,
+      "handles": {
+        "first": 550,
+        "last": 550,
+        "low": 550,
+        "high": 550
+      },
+      "threads": {
+        "first": 11,
+        "last": 13,
+        "low": 11,
+        "high": 13
+      },
+      "gdi": {
+        "first": 154,
+        "last": 154,
+        "low": 154,
+        "high": 154
+      },
+      "user": {
+        "first": 109,
+        "last": 109,
+        "low": 109,
+        "high": 109
+      },
+      "private": {
+        "first": 14487552,
+        "last": 14200832,
+        "low": 14196736,
+        "high": 14553088
+      },
+      "working": {
+        "first": 54317056,
+        "last": 54140928,
+        "low": 54132736,
+        "high": 54366208
+      },
+      "children": {
+        "first": 0,
+        "last": 0,
+        "low": 0,
+        "high": 0
+      }
+    }
+  }
+}

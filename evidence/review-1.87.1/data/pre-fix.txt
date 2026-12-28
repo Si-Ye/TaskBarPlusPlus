@@ -1,0 +1,69 @@
+Pre-fix build and interim measurements. Not a pass for the final ZIP.
+1.87.0 desktop
+APP_SHA=41521F125B8EB8EE60C69DBF8D928EC457701E5DAA4B35488C00A98CBD65A83A
+tray=0,1540..2560,1600 host=2,1548..261,1592 embedded=True visible=True WindowFromPoint=27/27
+UIA visible other buttons=22 intersecting=0
+direct WM_NCHITTEST HTCLIENT=27/27
+1.87.0 auto-hide, initial test with pointer parked at taskbar: not collapsed
+BEFORE 0 {'auto': 0, 'exposed': 60, 'children': 1, 'shown': 1, 'hits': 27, 'system_hits': 27, 'left': 2, 'right': 261, 'height': 44, 'shell': 5}
+HIDDEN {'auto': 1, 'exposed': 60, 'children': 1, 'shown': 1, 'hits': 27, 'system_hits': 27, 'left': 2, 'right': 261, 'height': 44, 'shell': 5} samples 64
+RESTORED 0 {'auto': 0, 'exposed': 60, 'children': 1, 'shown': 1, 'hits': 27, 'system_hits': 27, 'left': 2, 'right': 261, 'height': 44, 'shell': 5}
+1.87.0 auto-hide, resting pointer outside taskbar
+BEFORE 0 {'auto': 0, 'exposed': 60, 'children': 1, 'shown': 1, 'hits': 27, 'system_hits': 27, 'left': 2, 'right': 261, 'height': 44, 'shell': 5}
+HIDDEN {'auto': 1, 'exposed': 2, 'children': 1, 'shown': 0, 'hits': 0, 'system_hits': 27, 'left': 2, 'right': 261, 'height': 44, 'shell': 5} samples 7
+RESTORED 0 {'auto': 0, 'exposed': 60, 'children': 1, 'shown': 1, 'hits': 27, 'system_hits': 27, 'left': 2, 'right': 261, 'height': 44, 'shell': 5}
+PASS real auto-hide, hidden child, restored system flag and 27/27 hits
+Idle pointer restored
+1.87.0 real fullscreen
+BEFORE {'auto': 0, 'exposed': 60, 'children': 1, 'shown': 1, 'hits': 27, 'system_hits': 27, 'left': 2, 'right': 261, 'height': 44, 'shell': 5}
+FULLSCREEN 40 foreground samples out of 40 last {'auto': 0, 'exposed': 60, 'children': 1, 'shown': 1, 'hits': 0, 'system_hits': 0, 'left': 2, 'right': 261, 'height': 44, 'shell': 2, 'ours': 1}
+RESTORED {'auto': 0, 'exposed': 60, 'children': 1, 'shown': 1, 'hits': 27, 'system_hits': 27, 'left': 2, 'right': 261, 'height': 44, 'shell': 5}
+PASS foreground fullscreen covers the whole monitor; host restores 27/27
+1.87.0 real Edit target
+PASS synthetic text field
+PASS quick capture uses original selection
+focus request for test edit True
+test foreground panel
+PASS paste enabled with a valid target
+PASS replace only original Edit selection
+PASS successful paste dismisses unpinned flyout
+1.87.0 actual Explorer replacement, initial recovery failed
+Preservable folder views: 6
+BEFORE {'shell-bars': 1, 'folders': 2} {'auto': 0, 'exposed': 60, 'children': 1, 'shown': 1, 'hits': 27, 'system_hits': 27, 'left': 2, 'right': 261, 'height': 44, 'shell': 5} companions ['TranslucentTB', 'Wallpaper Engine']
+Restart Manager affected 1 kind 4 can restart True reboot reasons 0
+Restart Manager shutdown code 351
+Restart Manager restart code 0
+AFTER {'shell-bars': 1} {'auto': 0, 'exposed': 60, 'children': 1, 'shown': 0, 'hits': 0, 'system_hits': 0, 'left': 1143, 'right': 1305, 'height': 38, 'shell': 2} companions ['TranslucentTB', 'Wallpaper Engine']
+RuntimeError: Shell or stable monitor recovery not confirmed
+Folder views restored by Windows: 0/6
+Final matching open folder views: 6/6
+Manual recovery of the stalled shell, then new successful app probe
+APP_SHA=41521F125B8EB8EE60C69DBF8D928EC457701E5DAA4B35488C00A98CBD65A83A
+tray=0,1540..2560,1600 host=2,1548..261,1592 embedded=True visible=True WindowFromPoint=27/27
+UIA visible other buttons=22 intersecting=0
+direct WM_NCHITTEST HTCLIENT=27/27
+PASS live native window, UIA, system point and direct hit tests
+1.87.1.0 installed pilot, actual taskbar window messages
+BEFORE {'auto': 0, 'exposed': 60, 'children': 1, 'shown': 1, 'hits': 27, 'system_hits': 27, 'left': 2, 'right': 261, 'height': 44, 'shell': 5}
+PASS native left click owned search view, foreground False closed, 27 hits
+PASS right click, dismiss, settings foreground False close, 27 hits, cycle 1
+PASS native left click owned search view, foreground False closed, 27 hits
+PASS right click, dismiss, settings foreground False close, 27 hits, cycle 2
+PASS hotkey notification owned search view, foreground False closed, 27 hits
+AFTER {'auto': 0, 'exposed': 60, 'children': 1, 'shown': 1, 'hits': 27, 'system_hits': 27, 'left': 2, 'right': 261, 'height': 44, 'shell': 5}
+1.87.1.0 fullscreen and foreground were NOT verified
+FULLSCREEN 0 foreground samples out of 40 last not activated
+RESTORED {'auto': 0, 'exposed': 60, 'children': 1, 'shown': 1, 'hits': 27, 'system_hits': 27, 'left': 2, 'right': 261, 'height': 44, 'shell': 5}
+RuntimeError: NOT VERIFIED: Windows did not keep the test application in front
+test foreground external
+RuntimeError: Foreground left the test windows, stopped
+Before patch: timed shell stall
+TaskbarCreated reply 2.281s; max WM_NULL 0.000s
+RuntimeError: controller blocked on a stalled shell
+Before relocating the shell query: already blocked before the broadcast
+Pre-notification WM_NULL reply 2.250s
+TaskbarCreated reply 0.000s; max WM_NULL 0.000s
+RuntimeError: controller blocked on a stalled shell
+Before tray retry
+PASS shell declined first icon registration
+RuntimeError: missing notification icon retry while paused

@@ -8,6 +8,7 @@
 #include "CommonData.h"
 #include "TaskbarItemOrderHelper.h"
 #include "SupportedRenderEnums.h"
+#include "TaskbarCore.h"
 #include <list>
 
 // CTaskBarDlg 对话框
@@ -90,10 +91,13 @@ protected:
     virtual void ResetTaskbarPos() = 0;
     virtual void CheckTaskbarOnTopOrBottom() = 0;		//检查任务栏是否在屏幕的顶部或底部，并将结果保存在m_taskbar_on_top_or_bottom中
     virtual HWND GetParentHwnd() = 0;
+    //任务栏安全布局：子窗口几何探测（默认不支持，由具体任务栏实现覆盖）
+    virtual bool ProbeTaskbarGeometry(bool force_refresh, taskbar_core::TaskbarGeometry& geometry) { (void)force_refresh; (void)geometry; return false; }
+    virtual bool IsTaskbarGeometryExpired() const { return false; }
 
     virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV 支持
 
-    HWND m_hTaskbar;	//任务栏窗口句柄
+    HWND m_hTaskbar{};	//任务栏窗口句柄
     CRect m_rcTaskbar;  //任务栏的矩形区域
     CRect m_rect;		//当前窗口的矩形区域
     int m_window_width{};   //保存计算得到的窗口宽度
@@ -157,11 +161,17 @@ protected:
     bool m_is_secondary_display{ false };       //是否显示在副显示器中
     bool m_is_width_changed{ false };
 
+    //任务栏安全布局（TaskbarCore）运行状态
+    taskbar_core::LayoutState m_layout_state{};
+    taskbar_core::RetryPolicy m_embed_retry{};
+    bool m_safe_layout_active{ false };         //上一次AdjustWindowPos是否由安全布局引擎接管
+    bool m_layout_hidden{ false };              //当前窗口是否因安全布局原因被隐藏
+
     UINT m_taskbar_dpi{};//TaskBarDlg自身专用dpi
 
     CFont m_font;			//字体
 
-    CDC* m_pDC{};		//窗口的DC，用来计算窗口的宽度
+    int m_text_height{};   // Live font height cached during width measurement.
 
     //查找任务栏的句柄
     //is_scendary_display：找到的是否为副显示器的任务栏
@@ -199,7 +209,24 @@ protected:
     //记录当前窗口在父窗口中的实际位置和尺寸
     void UpdateLastWndRectInParent();
 
+    //任务栏安全布局（TaskbarCore）接入
+    bool SafeLayoutEnabled() const;
+    bool IsTaskbarGeometryVisible() const;
+    taskbar_core::PlacementOptions BuildSafeLayoutOptions(const taskbar_core::TaskbarGeometry& geometry) const;
+    bool ApplySafeLayout(bool force_refresh);
+    void HideForSafeLayout();
+    void ShowForSafeLayout();
+    CRect m_last_placement{0, 0, 0, 0};
+    bool m_skip_click_after_double{};
+    bool m_render_paused{};
+
 public:
+    // 宿主 Create 后必须尊重安全布局隐藏决定，避免短暂显示在旧位置。
+    bool CanShowTaskbarWindow() const { return !m_layout_hidden; }
+    bool HasTaskbarHost() const { return m_hTaskbar && ::IsWindow(m_hTaskbar); }
+    bool MenuActive() const { return m_menu_popuped; }
+    unsigned VisibleItemMask() const;
+    void PauseRendering(bool pause);
     static void DisableRenderFeatureIfNecessary(CSupportedRenderEnums& ref_supported_render_enums);
     void SetTextFont();
     void ApplySettings();

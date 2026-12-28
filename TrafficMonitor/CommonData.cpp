@@ -323,7 +323,10 @@ void LanguageInfo::fromConfigString(const wstring& config_str)
     {
         translator = parts[2];
     }
-    language_id = LocaleNameToLCID(bcp_47.c_str(), 0);
+    // The empty "||" profile means follow Windows. LocaleNameToLCID(L"")
+    // returns LOCALE_INVARIANT (0x007f), not the current UI language.
+    language_id = isEmpty() ? ::GetUserDefaultUILanguage()
+                            : LANGIDFROMLCID(::LocaleNameToLCID(bcp_47.c_str(), 0));
 }
 
 bool LanguageInfo::isEmpty() const

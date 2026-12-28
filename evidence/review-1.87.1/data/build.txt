@@ -1,0 +1,54 @@
+x64 Release (lite)
+83 个警告
+0 个错误
+TrafficMonitor.exe              2318336 bytes  SHA256=32C2AB652F30A2AE1223DCAF301BCCC8345F251DCC649E51D32AAC443E23F57A
+TrafficMonitorSensors.exe        285696 bytes  SHA256=469699F3FBA08D7AC2921AC2A76C70C8ECDF6677D656CAA9FB8331E544D4A1BE
+PromptLibrary.exe                752640 bytes  SHA256=40AF30D51D5F870E07B331E783DF741553E06132ECA7D19F5AF136A6B47E23F6
+RESULT selftest pass=46 fail=0
+# open_creates_database_schema_v2
+# crud_validation_and_roundtrip
+# listing_filters_search_like_escape
+# export_json_and_import_policies
+# backup_restore_and_rollback
+# migration_v1_to_v2_and_error_paths
+# quoted_tag_editor_and_unicode_preview
+# streaming_export_over_16MiB_and_atomic_import
+large export bytes=17821567
+# closed_database_restore_corruption_and_concurrency
+# schema_constraints_must_match_before_restore
+RESULT pass=565 fail=0
+Native Edit: 11 checks, 0 failures
+json_test                          0
+gpu_aggregation_test               0
+hwinfo_test                        0
+client_test                        0
+service_test                       0
+pdh_lazy_test                      0
+pdh_state_test                     0
+helper --list                      0
+helper --once                      0
+helper serve query+shutdown        0
+-- TestRightGapBasic
+-- TestLeftPreferredSnapAndNotSnap
+-- TestNegativeSecondaryDisplay
+-- TestFolding
+-- TestDoubleLineExclusivePairing
+-- TestCompressedSpacing
+-- TestHorizontalSingleRow
+-- TestThreeRows
+-- TestOffsetsStayInGap
+-- TestRealButtonsAndContainer
+-- TestStartSideFallbackAndUnknownGeometry
+-- TestThreeRowsTextAndExclusiveItem
+-- TestVisibleLayoutsAvoidEveryOccupiedRegion
+-- TestHysteresis
+-- TestHiddenShowHysteresis
+-- TestRetryPolicy
+-- TestProbeCachePolicy
+-- TestEmbedDecision
+-- TestInvalidGeometry
+checks=5332 failures=0
+TEST EXIT=0
+lifecycle handles: 130 -> 130
+plugin isolation: 104 checks, 0 failures
+All selected tests passed

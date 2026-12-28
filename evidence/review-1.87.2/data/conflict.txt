@@ -1,0 +1,2 @@
+modal forwarded browse/new 0 0
+PASS conflict resolves once, both versions survive, forwarding resumes

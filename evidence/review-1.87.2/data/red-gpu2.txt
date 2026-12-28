@@ -1,0 +1,3 @@
+legacy 显卡性能计数器  关
+automatic 显卡性能计数器  关
+AssertionError: does not support protected GPU mode

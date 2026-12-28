@@ -1,0 +1,15 @@
+requested 0 observed selection [[], [0]]
+PASS menu and fake worker permission 自动保护
+requested 2 observed selection [[], [0], [1], [2]]
+PASS menu and fake worker permission 全部显卡
+requested 1 observed selection [[], [0], [1]]
+PASS menu and fake worker permission 关闭
+requested 0 observed selection [[], [0]]
+PASS menu and fake worker permission 自动保护
+requested 1 observed selection [[], [0], [1]]
+PASS menu and fake worker permission 关闭
+requested 2 observed selection [[], [0], [1], [2]]
+PASS menu and fake worker permission 全部显卡
+requested 0 observed selection [[], [0]]
+PASS menu and fake worker permission 自动保护
+PASS final selection persisted without widening GPU permissions

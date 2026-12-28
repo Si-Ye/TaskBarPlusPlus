@@ -304,3 +304,6 @@ enc_temp*
 # Shipped by the MSI: keeps settings in %APPDATA%
 !installer/global_cfg.ini
 !installer/default_config.ini
+!tests/qa/baseline-gpu.ini
+
+dist/

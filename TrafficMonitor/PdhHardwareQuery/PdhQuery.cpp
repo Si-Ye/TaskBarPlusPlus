@@ -1,114 +1,80 @@
-#include "stdafx.h"
 #include "PdhQuery.h"
+#include <cmath>
+#include <vector>
 
-CPdhQuery::CPdhQuery(LPCTSTR _fullCounterPath)
-    : fullCounterPath(_fullCounterPath)
-{
-    Initialize();
-}
+CPdhQuery::CPdhQuery(LPCTSTR path) : fullCounterPath(path) {}
+CPdhQuery::~CPdhQuery() { Release(); }
 
-CPdhQuery::~CPdhQuery()
+void CPdhQuery::Release()
 {
-    //关闭查询
-    PdhCloseQuery(query);
+    if (query != nullptr) PdhCloseQuery(query);
+    query = nullptr;
+    counter = nullptr;
+    isInitialized = false;
 }
 
 bool CPdhQuery::Initialize()
 {
-    if (isInitialized)
-        return true;
-
-    PDH_STATUS status;
-    //打开查询
-    status = PdhOpenQuery(NULL, NULL, &query);
-    if (status != ERROR_SUCCESS)
+    if (isInitialized) return true;
+    CPdhQuery::Release();
+    if (PdhOpenQuery(nullptr, 0, &query) != ERROR_SUCCESS)
+    {
+        query = nullptr;
         return false;
-
-    //添加计数器
-    status = PdhAddCounter(query, fullCounterPath.GetString(), NULL, &counter);
-    //先调用PdhAddCounter，如果失败使用PdhAddEnglishCounter再试一次
+    }
+    PDH_STATUS status = PdhAddEnglishCounter(query, fullCounterPath.c_str(), 0, &counter);
+    if (status != ERROR_SUCCESS)
+        status = PdhAddCounter(query, fullCounterPath.c_str(), 0, &counter);
     if (status != ERROR_SUCCESS)
     {
-        status = PdhAddEnglishCounter(query, fullCounterPath.GetString(), NULL, &counter);
-        if (status != ERROR_SUCCESS)
-        {
-            PdhCloseQuery(query);
-            query = nullptr;
-            return false;
-        }
+        Release();
+        return false;
     }
-
-    //初始化计数器
+    // Prime rate counters once. Their first value is allowed to be unavailable.
     PdhCollectQueryData(query);
     isInitialized = true;
     return true;
 }
 
+bool CPdhQuery::EnsureInitialized() { return isInitialized || Initialize(); }
+
+namespace {
+bool ValidValue(const PDH_FMT_COUNTERVALUE& value)
+{
+    return (value.CStatus == PDH_CSTATUS_VALID_DATA || value.CStatus == PDH_CSTATUS_NEW_DATA) &&
+        std::isfinite(value.doubleValue);
+}
+}
+
 bool CPdhQuery::QueryValue(double& value)
 {
-    if (!isInitialized)
-        return false;
-
-    //更新数据
-    PdhCollectQueryData(query);
-    PDH_FMT_COUNTERVALUE pdhValue;
-    DWORD dwValue;
-    PDH_STATUS status = PdhGetFormattedCounterValue(counter, PDH_FMT_DOUBLE, &dwValue, &pdhValue);
-    if (status != ERROR_SUCCESS)
-    {
-        return false;
-    }
-    value = pdhValue.doubleValue;
+    if (!EnsureInitialized() || PdhCollectQueryData(query) != ERROR_SUCCESS) return false;
+    PDH_FMT_COUNTERVALUE formatted{};
+    if (PdhGetFormattedCounterValue(counter, PDH_FMT_DOUBLE, nullptr, &formatted) != ERROR_SUCCESS ||
+        !ValidValue(formatted)) return false;
+    value = formatted.doubleValue;
     return true;
 }
 
 bool CPdhQuery::QueryValues(std::vector<CounterValueItem>& values)
 {
     values.clear();
-    if (!isInitialized)
+    if (!EnsureInitialized() || PdhCollectQueryData(query) != ERROR_SUCCESS) return false;
+    DWORD bytes = 0;
+    DWORD count = 0;
+    PDH_STATUS status = PdhGetFormattedCounterArray(counter, PDH_FMT_DOUBLE, &bytes, &count, nullptr);
+    if (status != PDH_MORE_DATA || bytes == 0) return false;
+    // Bound allocation even if a faulty provider reports an unreasonable size.
+    if (bytes > 32 * 1024 * 1024) return false;
+    std::vector<unsigned char> buffer(bytes);
+    auto* items = reinterpret_cast<PDH_FMT_COUNTERVALUE_ITEM*>(buffer.data());
+    status = PdhGetFormattedCounterArray(counter, PDH_FMT_DOUBLE, &bytes, &count, items);
+    if (status != ERROR_SUCCESS || bytes > buffer.size() || count > buffer.size() / sizeof(*items))
         return false;
-
-    //更新数据
-    PdhCollectQueryData(query);
-    DWORD dwBufferSize = 0;         // Size of the pItems buffer
-    DWORD dwItemCount = 0;          // Number of items in the pItems buffer
-    PDH_FMT_COUNTERVALUE_ITEM* pItems = NULL;
-    PDH_STATUS status = PdhGetFormattedCounterArray(counter, PDH_FMT_DOUBLE, &dwBufferSize, &dwItemCount, pItems);
-    if (PDH_MORE_DATA == status)
+    for (DWORD i = 0; i < count; ++i)
     {
-        pItems = (PDH_FMT_COUNTERVALUE_ITEM*)malloc(dwBufferSize);
-        if (pItems)
-        {
-            status = PdhGetFormattedCounterArray(counter, PDH_FMT_DOUBLE, &dwBufferSize, &dwItemCount, pItems);
-            if (ERROR_SUCCESS == status)
-            {
-                // Loop through the array and print the instance name and counter value.
-                for (DWORD i = 0; i < dwItemCount; i++)
-                {
-                    CounterValueItem value_item;
-                    value_item.name = pItems[i].szName;
-                    value_item.value = pItems[i].FmtValue.doubleValue;
-                    values.push_back(value_item);
-                }
-            }
-            else
-            {
-                return false;
-            }
-
-            free(pItems);
-            pItems = NULL;
-            dwBufferSize = dwItemCount = 0;
-        }
-        else
-        {
-            return false;
-        }
+        if (items[i].szName == nullptr || !ValidValue(items[i].FmtValue)) continue;
+        values.push_back(CounterValueItem{items[i].szName, items[i].FmtValue.doubleValue});
     }
-    else
-    {
-        return false;
-    }
-
-    return true;
+    return !values.empty();
 }

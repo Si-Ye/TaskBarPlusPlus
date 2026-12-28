@@ -1,0 +1,4 @@
+PASS rejected wrong version label
+PASS rejected source drift after successful build
+PASS rejected mismatched prompt executable
+PASS original three binaries and build sources remain unchanged

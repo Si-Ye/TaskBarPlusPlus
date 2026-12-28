@@ -1,0 +1,4 @@
+PASS second controller on same desktop refused
+PASS same profile on separate desktop refused
+PASS independent profiles on independent desktops
+PASS closing one preserves the other

@@ -1,0 +1,11 @@
+PASS verified release, ordinary portable profile, active controller idle
+PASS SQLite backup, integrity, foreign keys and complete three-table comparison
+PASS pre-exit snapshot before-1.87.2-20261228-213812
+PASS SQLite backup, integrity, foreign keys and complete three-table comparison
+PASS normal exit and verified post-exit snapshot
+PASS disabled module ignores stale hotkey notification
+PASS controller remains alive
+PASS no retained hotkeys after all cycles
+PASS exclusive hotkey phase only
+PASS profile copied with only gpu_auto_enabled added; traffic files identical
+PASS active trial 1.87.2.0, retained 1.87.1 directory, no startup or shell change

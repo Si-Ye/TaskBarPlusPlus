@@ -1,0 +1,3 @@
+Sensor helper 213969b8417b778279e1a2d35f6e50d2f0ed5f02c902a5838b05dea7bf871154
+PASS --once returns protected GPU load, denies unrestricted load and both VRAM requests
+PASS serve mode limits a mixed request to the one allowed metric and closes normally

@@ -1,5 +1,13 @@
 ﻿#pragma once
 #include "BaseDialog.h"
+#include "FluentTheme.h"
+
+// Keep the MFC checklist's native checkboxes, hit testing and keyboard model.
+class CMetricCheckList final : public CCheckListBox
+{
+public:
+    void DrawItem(LPDRAWITEMSTRUCT item) override;
+};
 
 // CSetItemOrderDlg 对话框
 
@@ -29,7 +37,12 @@ public:
 
 private:
     CTaskbarItemOrderHelper m_item_order;   //显示项目的顺序
-    CCheckListBox m_list_ctrl;
+    CMetricCheckList m_list_ctrl;
+    CFluentDialogState m_theme;
+    CStatic m_hint;
+    CFont m_metric_font;
+    void ApplyMetricsTheme();
+    void LayoutMetrics();
     DisplayItemSet m_display_item;        //要显示的内置项目
     StringSet m_plugin_item;            //要显示的插件项目
     std::vector<CommonDisplayItem> m_all_displayed_item;    //在列表中显示的所有项目
@@ -49,6 +62,11 @@ protected:
     DECLARE_MESSAGE_MAP()
 public:
     virtual BOOL OnInitDialog();
+    afx_msg HBRUSH OnCtlColor(CDC* dc, CWnd* wnd, UINT type);
+    afx_msg void OnSettingChange(UINT flags, LPCTSTR section);
+    afx_msg void OnSize(UINT type, int cx, int cy);
+    BOOL OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* result) override;
+    virtual BOOL PreTranslateMessage(MSG* message) override;
     afx_msg void OnBnClickedMoveUpButton();
     afx_msg void OnBnClickedMoveDownButton();
     afx_msg void OnBnClickedRestoreDefaultButton();

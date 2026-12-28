@@ -1,0 +1,3 @@
+PASS visible skin GPU 采集  自动保护  仅插电直连时采集负载  ·  31%
+hidden skin GPU 采集  自动保护  未显示负载或监控已暂停
+PASS hidden skin releases, restore acquires fresh data

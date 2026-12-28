@@ -771,6 +771,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\PluginInterface.h" />
+    <ClInclude Include="..\include\NativeDrawing.h" />
+    <ClInclude Include="PdhHardwareQuery\GpuAggregation.h" />
+    <ClInclude Include="PdhHardwareQuery\GpuPolicy.h" />
     <ClInclude Include="AboutDlg.h" />
     <ClInclude Include="AdapterCommon.h" />
     <ClInclude Include="AppAlreadyRuningDlg.h" />
@@ -789,6 +792,7 @@
     <ClInclude Include="D3D10Support1.h" />
     <ClInclude Include="DCompositionSupport.h" />
     <ClInclude Include="DisplayItem.h" />
+    <ClInclude Include="Sensors\SensorWorkerClient.h" />
     <ClInclude Include="DisplayTextSettingDlg.h" />
     <ClInclude Include="DllFunctions.h" />
     <ClInclude Include="DrawCommonEx.h" />
@@ -799,6 +803,7 @@
     <ClInclude Include="FileDialogEx.h" />
     <ClInclude Include="FilePathHelper.h" />
     <ClInclude Include="ForkConfig.h" />
+    <ClInclude Include="FluentTheme.h" />
     <ClInclude Include="HighResolutionTimer.h" />
     <ClInclude Include="HistoryTrafficCalendarDlg.h" />
     <ClInclude Include="HistoryTrafficFile.h" />
@@ -833,6 +838,8 @@
     <ClInclude Include="PictureStatic.h" />
     <ClInclude Include="PluginInfoDlg.h" />
     <ClInclude Include="PluginManager.h" />
+    <ClInclude Include="PluginIsolation.h" />
+    <ClInclude Include="PluginIsolationProtocol.h" />
     <ClInclude Include="PluginManagerDlg.h" />
     <ClInclude Include="PluginUpdateHelper.h" />
     <ClInclude Include="RenderAPISupport.h" />
@@ -857,6 +864,7 @@
     <ClInclude Include="TaskBarDlg.h" />
     <ClInclude Include="TaskBarDlgDrawCommon.h" />
     <ClInclude Include="TaskbarHelper.h" />
+    <ClInclude Include="TaskbarCore.h" />
     <ClInclude Include="TaskbarItemOrderHelper.h" />
     <ClInclude Include="TaskBarSettingsDlg.h" />
     <ClInclude Include="Test.h" />
@@ -924,14 +932,25 @@
     <ClCompile Include="MessageDlg.cpp" />
     <ClCompile Include="NetworkInfoDlg.cpp" />
     <ClCompile Include="OptionsDlg.cpp" />
+    <ClCompile Include="FluentTheme.cpp" />
+    <ClCompile Include="NativeSettings.cpp" />
     <ClCompile Include="PdhHardwareQuery\CPUUsage.cpp" />
     <ClCompile Include="PdhHardwareQuery\CpuFreq.cpp" />
-    <ClCompile Include="PdhHardwareQuery\GpuUsage.cpp" />
     <ClCompile Include="PdhHardwareQuery\DiskUsage.cpp" />
-    <ClCompile Include="PdhHardwareQuery\PdhQuery.cpp" />
+    <ClCompile Include="PdhHardwareQuery\PdhQuery.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="PictureStatic.cpp" />
     <ClCompile Include="PluginInfoDlg.cpp" />
     <ClCompile Include="PluginManager.cpp" />
+    <ClCompile Include="PluginIsolation.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <ClCompile Include="PluginIsolationWorker.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
     <ClCompile Include="PluginManagerDlg.cpp" />
     <ClCompile Include="PluginUpdateHelper.cpp" />
     <ClCompile Include="SelectConnectionsDlg.cpp" />
@@ -966,6 +985,9 @@
     <ClCompile Include="TaskBarDlg.cpp" />
     <ClCompile Include="TaskBarDlgDrawCommon.cpp" />
     <ClCompile Include="TaskbarHelper.cpp" />
+    <ClCompile Include="TaskbarCore.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="TaskbarItemOrderHelper.cpp" />
     <ClCompile Include="TaskBarSettingsDlg.cpp" />
     <ClCompile Include="Test.cpp" />
@@ -994,6 +1016,11 @@
     <ClCompile Include="WindowsWebExperienceDetector.cpp" />
     <ClCompile Include="WineTaskbarDlg.cpp" />
     <ClCompile Include="WinVersionHelper.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Sensors\SensorWorkerClient.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="TrafficMonitor.rc" />

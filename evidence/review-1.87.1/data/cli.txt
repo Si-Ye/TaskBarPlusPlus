@@ -1,0 +1,23 @@
+PASS prompt-cli/selftest
+PASS prompt-cli/help
+PASS prompt-cli/unknown-arg
+PASS prompt-cli/import-missing-file
+PASS prompt-cli/import-bad-json
+PASS prompt-cli/import-trailing-json
+PASS prompt-cli/export-missing-db
+PASS prompt-cli/backup-missing-db
+PASS prompt-cli/import-valid
+PASS prompt-cli/export-valid
+PASS prompt-cli/roundtrip-content
+PASS prompt-cli/import-conflict-skip
+PASS prompt-cli/import-conflict-duplicate
+PASS prompt-cli/backup-valid
+PASS prompt-cli/backup-file
+PASS prompt-cli/restore-bad-backup
+PASS prompt-cli/restore-valid
+PASS prompt-cli/restore-export
+PASS prompt-cli/restore-content
+PASS prompt-cli/missing-exe
+PASS prompt-tests/PromptStoreTests
+PASS sensor-tests/sensor-suite
+RESULT passed=22 failed=0 flaky=0

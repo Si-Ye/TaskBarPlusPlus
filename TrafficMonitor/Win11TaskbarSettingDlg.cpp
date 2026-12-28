@@ -66,6 +66,8 @@ void CWin11TaskbarSettingDlg::EnableDlgCtrl(UINT id, bool enable)
 
 BEGIN_MESSAGE_MAP(CWin11TaskbarSettingDlg, CBaseDialog)
     ON_BN_CLICKED(IDC_RESTORE_DEFAULT_BUTTON, &CWin11TaskbarSettingDlg::OnBnClickedRestoreDefaultButton)
+    ON_WM_CTLCOLOR()
+    ON_WM_SETTINGCHANGE()
 END_MESSAGE_MAP()
 
 
@@ -88,6 +90,9 @@ BOOL CWin11TaskbarSettingDlg::OnInitDialog()
     m_widgets_width_edit.SetRange(0, 300);
     m_widgets_width_edit.SetValue(m_data.taskbar_left_space_win11);
     //m_widgets_width_edit.EnableWindow(CWindowsSettingHelper::IsTaskbarWidgetsBtnShown());
+
+    // Fluent 主题：标题栏、背景/文字、字体；高对比度时自动回退到系统默认
+    m_fluent.Apply(this, (COLORREF)-1);
 
     return TRUE;  // return TRUE unless you set the focus to a control
     // 异常: OCX 属性页应返回 FALSE
@@ -120,4 +125,19 @@ void CWin11TaskbarSettingDlg::OnBnClickedRestoreDefaultButton()
     m_window_offset_top_edit.SetValue(0);
     m_window_offset_left_edit.SetValue(0);
     m_widgets_width_edit.SetValue(160);
+}
+
+
+HBRUSH CWin11TaskbarSettingDlg::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
+{
+    HBRUSH hbr = CBaseDialog::OnCtlColor(pDC, pWnd, nCtlColor);
+    return m_fluent.OnCtlColor(pDC, pWnd, nCtlColor, hbr);
+}
+
+
+void CWin11TaskbarSettingDlg::OnSettingChange(UINT uFlags, LPCTSTR lpszSection)
+{
+    CBaseDialog::OnSettingChange(uFlags, lpszSection);
+    m_fluent.Apply(this, (COLORREF)-1);
+    Invalidate(TRUE);
 }

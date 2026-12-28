@@ -1,0 +1,21 @@
+host c509eb7f56f2814eb008015e384b1265ebe9a405eb71e27551ced6e37a06dc3c
+PASS no host with locked config.ini
+PASS blocked startup exits safely
+PASS no delayed replacement of config.ini
+PASS no host with locked global_cfg.ini
+PASS blocked startup exits safely
+PASS no delayed replacement of global_cfg.ini
+PASS malformed UTF-8 blocks startup
+PASS bad encoding exits safely
+PASS malformed configuration preserved
+PASS session close query accepted
+PASS cancelled session does not save or shut down
+PASS failed atomic replacement is reported
+PASS existing profile byte-identical on failed save
+PASS failed staging file reclaimed
+PASS successful retry writes UTF-8 signature
+PASS no-BOM UTF-8 labels and unrelated section survive
+PASS new config contains the current switch
+PASS no temp files after commit
+PASS restart reads the preserved preferences
+PASS clean exits

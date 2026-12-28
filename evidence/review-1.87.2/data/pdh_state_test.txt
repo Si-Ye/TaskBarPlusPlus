@@ -1,0 +1,11 @@
+[ RUN  ] PDH deterministic.StatusAndNoRetry
+[  OK  ] PDH deterministic.StatusAndNoRetry
+[ RUN  ] PDH deterministic.InvalidArrayInstancesAreExcluded
+[  OK  ] PDH deterministic.InvalidArrayInstancesAreExcluded
+[ RUN  ] PDH deterministic.ReleaseAndReopen
+[  OK  ] PDH deterministic.ReleaseAndReopen
+[ RUN  ] PDH deterministic.DiskSnapshotAndIdentity
+[  OK  ] PDH deterministic.DiskSnapshotAndIdentity
+[ RUN  ] PDH deterministic.SafeGpuDemand
+[  OK  ] PDH deterministic.SafeGpuDemand
+PDH deterministic: 5 tests, 0 failed, 0 checks failed

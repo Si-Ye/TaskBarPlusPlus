@@ -1,0 +1,13 @@
+relative_s,event,visible,taskbar_visible,foreground_covers_monitor,shell_state
+628.813,initial,True,True,False,5
+1076.966,hide,False,True,True,5
+1078.215,show,True,True,False,5
+1203.245,hide,False,True,True,5
+1204.253,show,True,True,False,5
+1206.246,hide,False,True,True,5
+1207.01,show,True,True,False,5
+1248.497,hide,False,True,True,5
+1250.245,show,True,True,False,5
+1252.245,hide,False,True,True,5
+1252.758,show,True,True,False,5
+1768.849,final,True,True,False,5

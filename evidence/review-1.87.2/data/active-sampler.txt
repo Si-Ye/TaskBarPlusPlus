@@ -1,0 +1,18 @@
+active_gpu_test.cpp
+ActiveDisplay.cpp
+GpuUsage.cpp
+PdhQuery.cpp
+正在生成代码...
+tick  0  status/percent  -2  PDH open 1  elapsed 277055 us
+tick  1  status/percent   0  PDH open 1  elapsed 1625 us
+tick  2  status/percent   0  PDH open 1  elapsed 1499 us
+tick  3  status/percent   1  PDH open 1  elapsed 1386 us
+tick  4  status/percent   6  PDH open 1  elapsed 1414 us
+tick  5  status/percent   4  PDH open 1  elapsed 1391 us
+tick  6  status/percent   5  PDH open 1  elapsed 1401 us
+tick  7  status/percent   7  PDH open 1  elapsed 3209 us
+tick  8  status/percent   6  PDH open 1  elapsed 1937 us
+tick  9  status/percent   7  PDH open 1  elapsed 1388 us
+tick 10  status/percent   6  PDH open 1  elapsed 1637 us
+tick 11  status/percent   7  PDH open 1  elapsed 2021 us
+PASS demand, protected acquisition and immediate release

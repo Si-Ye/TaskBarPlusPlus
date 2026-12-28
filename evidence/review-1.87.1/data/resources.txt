@@ -1,0 +1,61 @@
+TrafficMonitor.exe 32c2ab652f30a2ae1223dcaf301bccc8345f251dcc649e51d32aac443e23f57a
+TrafficMonitorSensors.exe 469699f3fba08d7ac2921ac2a76c70c8ecdf6677d656caa9fb8331e544d4a1be
+PromptLibrary.exe 40af30d51d5f870e07b331e783df741553e06132eca7d19f5af136a6b47e23f6
+group basic TrafficMonitor.exe
+basic: 1 processes, 20.31s, cpu=0.0120%, private=12.83 MiB, ws=47.61 MiB, handles=538->538, threads=21
+group paused TrafficMonitor.exe
+paused: 1 processes, 20.39s, cpu=0.0024%, private=12.76 MiB, ws=47.73 MiB, handles=530->523, threads=19
+PASS portable flyout 1
+group panel-open PromptLibrary.exe, TrafficMonitor.exe
+panel-open: 2 processes, 20.62s, cpu=0.0095%, private=15.79 MiB, ws=66.67 MiB, handles=732->730, threads=24
+PASS portable flyout 2
+PASS portable flyout 3
+PASS portable flyout 4
+PASS portable flyout 5
+PASS portable flyout 6
+PASS portable flyout 7
+PASS portable flyout 8
+PASS portable flyout 9
+PASS portable flyout 10
+PASS portable flyout 11
+PASS portable flyout 12
+PASS portable flyout 13
+PASS portable flyout 14
+PASS portable flyout 15
+PASS portable flyout 16
+PASS portable flyout 17
+PASS portable flyout 18
+PASS portable flyout 19
+PASS portable flyout 20
+PASS portable flyout 21
+PASS portable flyout 22
+PASS portable flyout 23
+PASS portable flyout 24
+PASS portable flyout 25
+PASS portable flyout 26
+PASS portable flyout 27
+PASS portable flyout 28
+PASS portable flyout 29
+PASS portable flyout 30
+PASS portable flyout 31
+PASS portable flyout 32
+PASS portable flyout 33
+PASS portable flyout 34
+PASS portable flyout 35
+PASS portable flyout 36
+PASS portable flyout 37
+PASS portable flyout 38
+PASS portable flyout 39
+PASS portable flyout 40
+group panel-closed TrafficMonitor.exe
+panel-closed: 1 processes, 20.33s, cpu=0.0024%, private=13.21 MiB, ws=50.66 MiB, handles=565->558, threads=17
+PASS advanced mode without consumers stays unloaded
+PASS sensor inspector opens
+group sensor-view TrafficMonitor.exe, TrafficMonitorSensors.exe
+sensor-view: 2 processes, 20.70s, cpu=0.0142%, private=20.89 MiB, ws=65.82 MiB, handles=770->770, threads=25
+group sensor-closed TrafficMonitor.exe
+sensor-closed: 1 processes, 20.36s, cpu=0.0144%, private=13.89 MiB, ws=51.71 MiB, handles=560->560, threads=17
+PASS prompt opens while monitoring is paused
+PASS 20 pause/resume and independent sensor start/stop pairs
+PASS host remained alive
+PASS clean application exit

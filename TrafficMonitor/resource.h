@@ -468,6 +468,17 @@
 #define ID_PLUGIN_COMMAND_START         33408
 #define ID_PLUGIN_COMMAND_MAX           33664
 #define ID_RESTORE_DEFAULT              33665
+#define ID_MONITOR_ENABLE               33666
+#define ID_PROMPT_LIBRARY_OPEN          33667
+#define ID_PROMPT_LIBRARY_QUICK_SAVE    33668
+#define ID_PROMPT_LIBRARY_ENABLE        33669
+#define ID_ADVANCED_SENSORS_ENABLE      33670
+#define ID_PROMPT_HOTKEY_CTRL_ALT_P     33671
+#define ID_PROMPT_HOTKEY_CTRL_SHIFT_P   33672
+#define ID_PROMPT_HOTKEY_CTRL_ALT_SPACE 33673
+#define ID_ADVANCED_SENSORS_STATUS 33674
+#define ID_PROMPT_NEW                   33675
+#define ID_CLASSIC_OPTIONS              33676
 
 // Next default values for new objects
 // 

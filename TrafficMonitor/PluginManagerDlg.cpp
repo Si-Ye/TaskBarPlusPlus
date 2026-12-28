@@ -7,6 +7,7 @@
 #include "FilePathHelper.h"
 #include "PluginInfoDlg.h"
 #include "WIC.h"
+#include "PluginIsolation.h"
 
 
 // CPluginManagerDlg 对话框
@@ -52,6 +53,7 @@ bool CPluginManagerDlg::IsSelectedPluginEnable()
     {
         plugin_info = theApp.m_plugins.GetPlugins()[m_item_selected];
         plugin_loaded = (plugin_info.state == CPluginManager::PluginState::PS_SUCCEED);
+        if(plugin_info.isolated_session && !plugin_info.isolated_session->Healthy())plugin_loaded=false;
     }
 
     return plugin_loaded;
@@ -145,7 +147,12 @@ BOOL CPluginManagerDlg::OnInitDialog()
         switch (plugin.state)
         {
         case CPluginManager::PluginState::PS_SUCCEED:
-            status = CCommon::LoadText(IDS_PLUGIN_LOAD_SUCCEED);
+            if(plugin.isolated_session)status=plugin.isolated_session->ErrorText().c_str();
+            else status=L"进程内（已信任，原生插件异常可能终止宿主）";
+            break;
+        case CPluginManager::PluginState::PS_ISOLATION_FAILED:
+            status=L"隔离进程失败；宿主继续运行。";
+            status+=error_info;
             break;
         case CPluginManager::PluginState::PS_MUDULE_LOAD_FAILED:
             status = CCommon::LoadTextFormat(IDS_PLUGIN_MODULE_LOAD_FAILED, { error_info });

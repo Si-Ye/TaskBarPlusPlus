@@ -1,0 +1,22 @@
+Panel SHA256 40af30d51d5f870e07b331e783df741553e06132eca7d19f5af136a6b47e23f6
+dark browse 0 visible (ms, x/y/w/h) [(61.04, (1977, 187, 570, 715)), (68.75, (1977, 928, 570, 515))]
+dark browse 1 visible (ms, x/y/w/h) [(26.93, (1977, 187, 570, 715)), (47.55, (1977, 928, 570, 515))]
+dark browse 2 visible (ms, x/y/w/h) [(31.78, (1977, 187, 570, 715)), (56.78, (1977, 928, 570, 515))]
+PASS same window, repeated activation, pinned new editor
+dark browse 3 visible (ms, x/y/w/h) [(27.92, (1977, 187, 570, 715)), (50.78, (1977, 928, 570, 525))]
+dark browse 4 visible (ms, x/y/w/h) [(27.27, (1977, 187, 570, 715)), (51.6, (1977, 282, 570, 620))]
+dark browse 5 visible (ms, x/y/w/h) [(76.03, (1977, 187, 570, 715))]
+dark browse 9 visible (ms, x/y/w/h) [(29.79, (1977, 187, 570, 715))]
+dark new 0 visible (ms, x/y/w/h) [(35.46, (1977, 187, 570, 715))]
+dark recovery 0 visible (ms, x/y/w/h) [(43.52, (1977, 187, 570, 715))]
+light browse 0 visible (ms, x/y/w/h) [(59.02, (1977, 187, 570, 715)), (73.99, (1977, 928, 570, 515))]
+light browse 1 visible (ms, x/y/w/h) [(42.6, (1977, 187, 570, 715)), (64.0, (1977, 928, 570, 515))]
+light browse 2 visible (ms, x/y/w/h) [(49.61, (1977, 187, 570, 715)), (78.75, (1977, 928, 570, 515))]
+PASS same window, repeated activation, pinned new editor
+light browse 3 visible (ms, x/y/w/h) [(113.62, (1977, 187, 570, 715)), (181.65, (1977, 928, 570, 525))]
+light browse 4 visible (ms, x/y/w/h) [(53.18, (1977, 187, 570, 715)), (108.72, (1977, 282, 570, 620))]
+light browse 5 visible (ms, x/y/w/h) [(54.8, (1977, 187, 570, 715))]
+light browse 9 visible (ms, x/y/w/h) [(46.64, (1977, 187, 570, 715))]
+light new 0 visible (ms, x/y/w/h) [(39.52, (1977, 187, 570, 715))]
+light recovery 0 visible (ms, x/y/w/h) [(37.9, (1977, 187, 570, 715))]
+AssertionError: Visible popup moved or resized on 10/18 launches

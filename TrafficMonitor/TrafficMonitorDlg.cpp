@@ -20,7 +20,17 @@
 #include "TaskbarHelper.h"
 #include "SkinManager.h"
 #include <psapi.h>
+#include <wtsapi32.h>
+#pragma comment(lib, "wtsapi32.lib")
 #pragma comment(lib, "psapi.lib")
+
+namespace
+{
+// GUID_SESSION_DISPLAY_STATUS (the state of this session, unlike a global display setting).
+constexpr GUID SessionDisplayStatus = {0x2b84c20e, 0xad23, 0x4ddf, {0x93, 0xdb, 0x05, 0xff, 0xbd, 0x7e, 0xfc, 0xa5}};
+constexpr UINT_PTR ShellRecoveryTimer = 0x7338;
+constexpr UINT_PTR IconRetryTimer = 0x7339;
+}
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -84,6 +94,7 @@ void CTrafficMonitorDlg::DoDataExchange(CDataExchange* pDX)
 
 BEGIN_MESSAGE_MAP(CTrafficMonitorDlg, CDialog)
     ON_WM_QUERYDRAGICON()
+    ON_WM_WINDOWPOSCHANGED()
     ON_WM_TIMER()
     ON_WM_RBUTTONUP()
     ON_WM_LBUTTONDOWN()
@@ -121,10 +132,12 @@ BEGIN_MESSAGE_MAP(CTrafficMonitorDlg, CDialog)
     ON_MESSAGE(WM_TASKBAR_MENU_POPED_UP, &CTrafficMonitorDlg::OnTaskbarMenuPopedUp)
     ON_COMMAND(ID_SHOW_NET_SPEED, &CTrafficMonitorDlg::OnShowNetSpeed)
     ON_WM_QUERYENDSESSION()
+    ON_WM_ENDSESSION()
     ON_WM_PAINT()
     ON_MESSAGE(WM_DPICHANGED, &CTrafficMonitorDlg::OnDpichanged)
     ON_MESSAGE(WM_TASKBAR_WND_CLOSED, &CTrafficMonitorDlg::OnTaskbarWndClosed)
     ON_MESSAGE(WM_MONITOR_INFO_UPDATED, &CTrafficMonitorDlg::OnMonitorInfoUpdated)
+    ON_MESSAGE(WM_MONITOR_STOPPED, &CTrafficMonitorDlg::OnMonitorStopped)
     ON_MESSAGE(WM_DISPLAYCHANGE, &CTrafficMonitorDlg::OnDisplaychange)
     ON_WM_EXITSIZEMOVE()
     ON_COMMAND(ID_PLUGIN_MANAGE, &CTrafficMonitorDlg::OnPluginManage)
@@ -140,7 +153,18 @@ BEGIN_MESSAGE_MAP(CTrafficMonitorDlg, CDialog)
     ON_COMMAND(ID_PLUGIN_OPTIONS_TASKBAR, &CTrafficMonitorDlg::OnPluginOptionsTaksbar)
     ON_COMMAND(ID_PLUGIN_DETAIL_TASKBAR, &CTrafficMonitorDlg::OnPluginDetailTaksbar)
     ON_WM_POWERBROADCAST()
+    ON_MESSAGE(WM_WTSSESSION_CHANGE, &CTrafficMonitorDlg::OnSessionChanged)
     ON_WM_DWMCOLORIZATIONCOLORCHANGED()
+    ON_WM_HOTKEY()
+    ON_COMMAND(ID_MONITOR_ENABLE, &CTrafficMonitorDlg::OnMonitorEnable)
+    ON_COMMAND(ID_PROMPT_LIBRARY_OPEN, &CTrafficMonitorDlg::OnPromptLibraryOpen)
+    ON_COMMAND(ID_PROMPT_NEW, &CTrafficMonitorDlg::OnPromptNew)
+    ON_COMMAND(ID_CLASSIC_OPTIONS, &CTrafficMonitorDlg::OnClassicOptions)
+    ON_COMMAND(ID_PROMPT_LIBRARY_QUICK_SAVE, &CTrafficMonitorDlg::OnPromptLibraryQuickSave)
+    ON_COMMAND(ID_PROMPT_LIBRARY_ENABLE, &CTrafficMonitorDlg::OnPromptLibraryEnable)
+    ON_COMMAND(ID_ADVANCED_SENSORS_ENABLE, &CTrafficMonitorDlg::OnAdvancedSensorsEnable)
+    ON_COMMAND(ID_ADVANCED_SENSORS_STATUS, &CTrafficMonitorDlg::OnAdvancedSensorsStatus)
+    ON_COMMAND_RANGE(ID_PROMPT_HOTKEY_CTRL_ALT_P, ID_PROMPT_HOTKEY_CTRL_ALT_SPACE, &CTrafficMonitorDlg::OnPromptHotkeyPreset)
 END_MESSAGE_MAP()
 
 
@@ -191,9 +215,10 @@ CString CTrafficMonitorDlg::GetMouseTipsInfo()
         temp.Format(_T("\r\n%s: %s"), CCommon::LoadText(IDS_CPU_FREQ), CCommon::FreqToString(theApp.m_cpu_freq, theApp.m_main_wnd_data));
         tip_info += temp;
     }
-    if (!skin_layout.GetItem(TDI_GPU_USAGE).show && theApp.m_gpu_usage >= 0)
+    const int gpu = theApp.m_gpu.Value();
+    if (!skin_layout.GetItem(TDI_GPU_USAGE).show && gpu >= 0)
     {
-        temp.Format(_T("\r\n%s: %d %%"), CCommon::LoadText(IDS_GPU_USAGE), theApp.m_gpu_usage);
+        temp.Format(_T("\r\n%s: %d %%"), CCommon::LoadText(IDS_GPU_USAGE), gpu);
         tip_info += temp;
     }
 #ifndef WITHOUT_TEMPERATURE
@@ -244,6 +269,7 @@ CString CTrafficMonitorDlg::GetMouseTipsInfo()
     //    tip_info += m_tBarDlg->GetTaskbarDebugString().c_str();
     //}
 
+    CCommon::TruncateToolTipText(tip_info);
     return tip_info;
 }
 
@@ -540,11 +566,16 @@ void CTrafficMonitorDlg::IniConnection()
         m_connection_selected = 0;
     theApp.m_cfg_data.m_connection_name = GetConnection(m_connection_selected).description_2;
 
-    //根据已获取到的连接在菜单中添加相应项目
-    IniConnectionMenu(theApp.m_main_menu.GetSubMenu(0)->GetSubMenu(0));      //向“选择网络连接”子菜单项添加项目
-    IniConnectionMenu(theApp.m_main_menu_plugin.GetSubMenu(0)->GetSubMenu(0));      //向“选择网络连接”子菜单项添加项目
-
-    IniTaskBarConnectionMenu();     //初始化任务栏窗口中的“选择网络连接”子菜单项
+    // MFC menu wrappers are thread-local. A refresh from the worker is committed
+    // by the next monitor notification on the owner thread.
+    if (::GetCurrentThreadId() != theApp.m_nThreadID)
+        m_refresh_connection_menu = true;
+    else
+    {
+        IniConnectionMenu(theApp.m_main_menu.GetSubMenu(0)->GetSubMenu(0));
+        IniConnectionMenu(theApp.m_main_menu_plugin.GetSubMenu(0)->GetSubMenu(0));
+        IniTaskBarConnectionMenu();
+    }
 
     m_restart_cnt++;    //记录初始化次数
     m_connection_change_flag = true;
@@ -625,18 +656,36 @@ void CTrafficMonitorDlg::SetConnectionMenuState(CMenu* pMenu)
 
 void CTrafficMonitorDlg::CloseTaskBarWnd()
 {
+    KillTimer(TASKBAR_TIMER);
     if (m_tBarDlg != nullptr)
     {
+        theApp.CacheTaskbarDpi(0);
         if (IsTaskbarWndValid())
             m_tBarDlg->OnCancel();
         delete m_tBarDlg;
         m_tBarDlg = nullptr;
         theApp.m_taskbar_data.update_layered_window_error_code = 0;
     }
+    UpdateVisibleDemand();
 }
 
 void CTrafficMonitorDlg::OpenTaskBarWnd()
 {
+    if (m_shell_recovering || !theApp.m_module_data.monitor_enabled || !PresentationActive() ||
+        !theApp.m_cfg_data.m_show_task_bar_wnd || m_tBarDlg != nullptr)
+        return;
+    // MAIN_TIMER and TaskbarCreated handle a late Explorer start. Never
+    // manufacture a desktop-level substitute while the real parent is gone.
+    if (theApp.IsWindows11Taskbar())
+    {
+        HWND parent = ::FindWindowW(L"Shell_TrayWnd", nullptr);
+        if (!parent || ::IsHungAppWindow(parent))
+        {
+            ScheduleShellRecovery();
+            return;
+        }
+    }
+    SetTimer(TASKBAR_TIMER, 250, nullptr);
     // 强制初始化theApp.m_is_windows11_taskbar的值
     theApp.CheckWindows11Taskbar();
     if (theApp.m_win_version.IsWine())
@@ -663,23 +712,28 @@ void CTrafficMonitorDlg::OpenTaskBarWnd()
         m_tBarDlg->Create(IDD_TASK_BAR_DIALOG, this);
         break;
     }
-    m_tBarDlg->ShowWindow(SW_SHOW);
+    if (m_tBarDlg->GetSafeHwnd() && m_tBarDlg->CanShowTaskbarWindow())
+        m_tBarDlg->ShowWindow(SW_SHOWNOACTIVATE);
+    UpdateVisibleDemand();
     //m_tBarDlg->ShowInfo();
     //IniTaskBarConnectionMenu();
 }
 
 void CTrafficMonitorDlg::AddNotifyIcon()
 {
+    if (m_shell_recovering) return;
     if (theApp.m_cfg_data.m_show_task_bar_wnd)
         CloseTaskBarWnd();
     //添加通知栏图标
-    ::Shell_NotifyIcon(NIM_ADD, &m_ntIcon);
+    PublishNotifyIcon();
     if (theApp.m_cfg_data.m_show_task_bar_wnd)
         OpenTaskBarWnd();
 }
 
 void CTrafficMonitorDlg::DeleteNotifyIcon()
 {
+    ResetIconRetry();
+    if (m_shell_recovering) return;
     if (theApp.m_cfg_data.m_show_task_bar_wnd)
         CloseTaskBarWnd();
     //删除通知栏图标
@@ -690,6 +744,7 @@ void CTrafficMonitorDlg::DeleteNotifyIcon()
 
 void CTrafficMonitorDlg::ShowNotifyTip(const wchar_t* title, const wchar_t* message)
 {
+    if (m_shell_recovering) return;
     //要显示通知区提示，必须先将通知区图标显示出来
     if (!theApp.m_general_data.show_notify_icon)
     {
@@ -714,8 +769,57 @@ void CTrafficMonitorDlg::ShowNotifyTip(const wchar_t* title, const wchar_t* mess
     }
 }
 
+void CTrafficMonitorDlg::ResetIconRetry()
+{
+    if (m_icon_retry_ms) KillTimer(IconRetryTimer);
+    m_icon_retry_ms = 0;
+}
+
+void CTrafficMonitorDlg::RetryNotifyIcon()
+{
+    if (m_closing || m_shell_recovering) return;
+    m_icon_retry_ms = m_icon_retry_ms ? min(8000u, m_icon_retry_ms * 2) : 500u;
+    if (PresentationActive()) SetTimer(IconRetryTimer, m_icon_retry_ms, nullptr);
+}
+
+void CTrafficMonitorDlg::PublishNotifyIcon()
+{
+    if (m_closing || m_shell_recovering) return;
+    // Explorer can answer WM_NULL before accepting icons. A duplicate ADD
+    // can also fail after a DPI broadcast, so refresh the same icon in place.
+    if (::Shell_NotifyIcon(NIM_ADD, &m_ntIcon) || ::Shell_NotifyIcon(NIM_MODIFY, &m_ntIcon))
+        ResetIconRetry();
+    else
+        RetryNotifyIcon();
+}
+
+void CTrafficMonitorDlg::RequestNotifyIconTip()
+{
+    if (!theApp.m_general_data.show_notify_icon || m_shell_recovering || !PresentationActive())
+        return;
+    HWND shell = ::FindWindowW(L"Shell_TrayWnd", nullptr);
+    if (!shell || shell == m_tip_probe || ::IsHungAppWindow(shell)) return;
+    m_tip_probe = shell;
+    if (!::SendMessageCallbackW(shell, WM_NULL, 0, 0, OnTipReady, m_shell_generation))
+        m_tip_probe = nullptr;
+}
+
+void CALLBACK CTrafficMonitorDlg::OnTipReady(HWND shell, UINT, ULONG_PTR generation, LRESULT)
+{
+    auto* host = Instance();
+    if (!host || generation != host->m_shell_generation || shell != host->m_tip_probe) return;
+    host->m_tip_probe = nullptr;
+    if (host->PresentationActive() && !host->m_shell_recovering && theApp.m_general_data.show_notify_icon &&
+        ::IsWindow(shell) && !::IsHungAppWindow(shell))
+    {
+        if (host->m_icon_retry_ms) host->PublishNotifyIcon();
+        else host->UpdateNotifyIconTip();
+    }
+}
+
 void CTrafficMonitorDlg::UpdateNotifyIconTip()
 {
+    if (m_shell_recovering) return;
     CString strTip;         //鼠标指向图标时显示的提示
 #ifdef _DEBUG
     strTip = CCommon::LoadText(IDS_TRAFFICMONITOR, _T(" (Debug)"));
@@ -732,8 +836,9 @@ void CTrafficMonitorDlg::UpdateNotifyIconTip()
     strTip += CCommon::StringFormat(_T("\r\n<%1%>: <%2%> %"), { CCommon::LoadText(IDS_MEMORY), theApp.m_memory_usage });
     if (IsTemperatureNeeded())
     {
-        if (theApp.m_general_data.IsHardwareEnable(HI_GPU) && theApp.m_gpu_usage >= 0)
-            strTip += CCommon::StringFormat(_T("\r\n<%1%>: <%2%> %"), { CCommon::LoadText(IDS_GPU_USAGE), theApp.m_gpu_usage });
+        const int gpu = theApp.m_gpu.Value();
+        if (theApp.m_general_data.IsHardwareEnable(HI_GPU) && gpu >= 0)
+            strTip += CCommon::StringFormat(_T("\r\n<%1%>: <%2%> %"), { CCommon::LoadText(IDS_GPU_USAGE), gpu });
         if (theApp.m_general_data.IsHardwareEnable(HI_CPU) && theApp.m_cpu_temperature > 0)
             strTip += CCommon::StringFormat(_T("\r\n<%1%>: <%2%> °C"), { CCommon::LoadText(IDS_CPU_TEMPERATURE), static_cast<int>(theApp.m_cpu_temperature) });
         if (theApp.m_general_data.IsHardwareEnable(HI_GPU) && theApp.m_gpu_temperature > 0)
@@ -749,7 +854,8 @@ void CTrafficMonitorDlg::UpdateNotifyIconTip()
     }
 
     CCommon::WStringCopy(m_ntIcon.szTip, 128, strTip);
-    ::Shell_NotifyIcon(NIM_MODIFY, &m_ntIcon);
+    if (!::Shell_NotifyIcon(NIM_MODIFY, &m_ntIcon))
+        RetryNotifyIcon();
 
 }
 
@@ -897,7 +1003,8 @@ void CTrafficMonitorDlg::ApplySettings(COptionsDlg& optionsDlg)
     if (optionsDlg.m_tab3_dlg.IsMonitorTimeSpanModified())      //如果监控时间间隔改变了，则重设定时器
     {
         KillTimer(MONITOR_TIMER);
-        SetTimer(MONITOR_TIMER, theApp.m_general_data.monitor_time_span, NULL);
+        if (theApp.m_module_data.monitor_enabled && !m_suspended)
+            SetTimer(MONITOR_TIMER, theApp.m_general_data.monitor_time_span, NULL);
     }
 
 #ifndef WITHOUT_TEMPERATURE
@@ -963,6 +1070,7 @@ void CTrafficMonitorDlg::ApplySettings(COptionsDlg& optionsDlg)
 
     theApp.SaveConfig();
     theApp.SaveGlobalConfig();
+    theApp.RefreshSensorDemand();
 }
 
 void CTrafficMonitorDlg::SetItemPosition()
@@ -1142,8 +1250,8 @@ BOOL CTrafficMonitorDlg::OnInitDialog()
     SetIcon(m_hIcon, TRUE);         // 设置大图标
     SetIcon(m_hIcon, FALSE);        // 设置小图标
 
-    // TODO: 在此添加额外的初始化代码
     SetWindowText(APP_NAME);
+    if (!theApp.m_module_data.monitor_enabled) theApp.m_general_data.show_notify_icon = true;
     //设置隐藏任务栏图标
     ModifyStyleEx(WS_EX_APPWINDOW, WS_EX_TOOLWINDOW);
 
@@ -1204,8 +1312,10 @@ BOOL CTrafficMonitorDlg::OnInitDialog()
     CCommon::WStringCopy(m_ntIcon.szTip, 128, atip.GetString());
     m_ntIcon.uCallbackMessage = MY_WM_NOTIFYICON;   //应用程序定义的消息ID号
     m_ntIcon.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP; //图标的属性：设置成员uCallbackMessage、hIcon、szTip有效
-    if (theApp.m_general_data.show_notify_icon)
-        ::Shell_NotifyIcon(NIM_ADD, &m_ntIcon); //在系统通知区域增加这个图标
+    if (theApp.IsWindows11Taskbar() && ::FindWindowW(L"Shell_TrayWnd", nullptr))
+        ScheduleShellRecovery();
+    else if (!theApp.IsWindows11Taskbar() && theApp.m_general_data.show_notify_icon)
+        PublishNotifyIcon();
 
     //载入流量历史记录
     LoadHistoryTraffic();
@@ -1213,8 +1323,19 @@ BOOL CTrafficMonitorDlg::OnInitDialog()
     //设置1000毫秒触发的定时器
     SetTimer(MAIN_TIMER, 1000, NULL);
 
-    SetTimer(MONITOR_TIMER, theApp.m_general_data.monitor_time_span, NULL);
-    AfxBeginThread(MonitorThreadCallback, (LPVOID)this);
+    if (theApp.m_module_data.monitor_enabled)
+    {
+        if (StartMonitorThread())
+        {
+            SetTimer(MONITOR_TIMER, theApp.m_general_data.monitor_time_span, NULL);
+            RequestSample();
+        }
+        else
+        {
+            theApp.m_module_data.monitor_enabled = false;
+            ShowNotifyTip(L"监控", L"采集线程启动失败，可在设置中重试。");
+        }
+    }
 
     //初始化窗口位置
     SetItemPosition();
@@ -1240,8 +1361,16 @@ BOOL CTrafficMonitorDlg::OnInitDialog()
     if (theApp.m_cfg_data.m_hide_main_window || (theApp.m_cfg_data.m_position_x == 0 && theApp.m_cfg_data.m_position_y == 0))
         SetTransparency(0);
 
-    SetTimer(TASKBAR_TIMER, 100, NULL);
 
+
+    // 仅为启用快捷键的提示词模块注册按键与前台切换事件。
+    if (theApp.m_module_data.prompt_library_enabled)
+        theApp.RegisterPromptLibraryHotkey(true);
+
+    m_wts_registered = ::WTSRegisterSessionNotification(m_hWnd, NOTIFY_FOR_THIS_SESSION) != FALSE;
+    m_display_notification = ::RegisterPowerSettingNotification(m_hWnd, &SessionDisplayStatus, DEVICE_NOTIFY_WINDOW_HANDLE);
+    theApp.SyncModuleMenuChecks();
+    theApp.RefreshSensorDemand();
     return TRUE;  // 除非将焦点设置到控件，否则返回 TRUE
 }
 
@@ -1498,7 +1627,6 @@ void CTrafficMonitorDlg::DoMonitorAcquisition()
 #endif
 
     bool cpu_freq_acquired = false;
-    bool gpu_usage_acquired = false;
     m_get_disk_usage_by_pdh = false;
 
     //检测电源状态变化：电池供电时自动暂停独显监控，让独立显卡能够正常下线
@@ -1508,57 +1636,36 @@ void CTrafficMonitorDlg::DoMonitorAcquisition()
     {
         theApp.UpdateOpenHardwareMonitorEnableState();
     }
-#else
-    const bool is_on_battery_power = false;
 #endif
 
     //获取CPU使用率
     theApp.m_cpu_usage = m_cpu_usage_helper.GetCpuUsage(theApp.m_general_data.cpu_usage_acquire_method == GeneralSettingData::CA_CPU_TIME);
 
-    //获取CPU频率
-    //if (lite_version || is_arm64ec || !theApp.m_general_data.IsHardwareEnable(HI_CPU))
-    //{
-    if (m_cpu_freq_helper.GetCpuFreq(theApp.m_cpu_freq))
-        cpu_freq_acquired = true;
-    //}
-
-    //获取GPU利用率
-    //电池供电时改走PDH轻量接口获取GPU利用率，避免通过LibreHardwareMonitor轮询独显导致独显无法休眠
-    if (lite_version || is_on_battery_power /*|| is_arm64ec*/ || !theApp.m_general_data.IsHardwareEnable(HI_GPU))
+    const unsigned demand = m_sample_items.load();
+    auto requested = [demand](DisplayItem type) { return (demand & (1u << type)) != 0; };
+    if (requested(TDI_CPU_FREQ))
     {
-        if (m_gpu_usage_helper.GetGpuUsage(theApp.m_gpu_usage))
-            gpu_usage_acquired = true;
-        else
-            theApp.m_gpu_usage = -1;
+        cpu_freq_acquired = m_cpu_freq_helper.GetCpuFreq(theApp.m_cpu_freq);
+        if (!cpu_freq_acquired) theApp.m_cpu_freq = -1;
     }
-
-    //获取硬盘利用率
-    if (lite_version /*|| is_arm64ec*/ || !theApp.m_general_data.IsHardwareEnable(HI_HDD))
+    else
+    {
+        m_cpu_freq_helper.Release();
+        theApp.m_cpu_freq = -1;
+    }
+    if (requested(TDI_HDD_USAGE) && (lite_version || !theApp.m_general_data.IsHardwareEnable(HI_HDD)))
     {
         int disk_index = m_disk_usage_helper.FindDiskIndex(theApp.m_general_data.hard_disk_name);
-        //没有找到要监控的硬盘时默认使用总体利用率
-        if (disk_index < 0)
-        {
-            disk_index = m_disk_usage_helper.FindDiskIndex(L"_Total");
-            if (disk_index >= 0)
-            {
-                theApp.m_general_data.hard_disk_name = L"_Total";
-            }
-            //仍然没有找到使用第1块硬盘
-            else
-            {
-                const auto& disk_names = m_disk_usage_helper.GetDiskNames();
-                if (!disk_names.empty())
-                {
-                    disk_index = 0;
-                    theApp.m_general_data.hard_disk_name = disk_names.front();
-                }
-            }
-        }
-        if (m_disk_usage_helper.GetDiskUsage(disk_index, theApp.m_hdd_usage))
-            m_get_disk_usage_by_pdh = true;
-        else
-            theApp.m_hdd_usage = -1;
+        if (disk_index < 0) disk_index = m_disk_usage_helper.FindDiskIndex(L"_Total");
+        if (disk_index < 0 && !m_disk_usage_helper.GetDiskNames().empty()) disk_index = 0;
+        m_get_disk_usage_by_pdh = m_disk_usage_helper.GetDiskUsage(disk_index, theApp.m_hdd_usage);
+        if (!m_get_disk_usage_by_pdh) theApp.m_hdd_usage = -1;
+    }
+    else
+    {
+        m_disk_usage_helper.Release();
+        theApp.m_hdd_usage = -1;
+        m_get_disk_usage_by_pdh = false;
     }
 
     //获取内存利用率
@@ -1616,8 +1723,10 @@ void CTrafficMonitorDlg::DoMonitorAcquisition()
         //theApp.m_hdd_temperature = theApp.m_pMonitor->HDDTemperature();
         theApp.m_main_board_temperature = theApp.m_pMonitor->MainboardTemperature();
         theApp.m_memory_temperature = theApp.m_pMonitor->MemoryTemperature();
-        if (!gpu_usage_acquired)
-            theApp.m_gpu_usage = theApp.m_pMonitor->GpuUsage();
+        const auto gpuRequest = theApp.m_gpu.Get();
+        const bool vendorGpu = gpuRequest.mode == tm_gpu::Mode::All && !is_on_battery_power &&
+                               theApp.m_general_data.IsHardwareEnable(HI_GPU);
+        int vendorUsage = vendorGpu ? theApp.m_pMonitor->GpuUsage() : -1;
         //GPU chosen in the options (empty = automatic pick above)
         if (!theApp.m_general_data.gpu_name.empty())
         {
@@ -1625,9 +1734,11 @@ void CTrafficMonitorDlg::DoMonitorAcquisition()
             if (gpu_temp != theApp.m_pMonitor->AllGpuTemperature().end())
                 theApp.m_gpu_temperature = gpu_temp->second;
             auto gpu_usage = theApp.m_pMonitor->AllGpuUsage().find(theApp.m_general_data.gpu_name);
-            if (!gpu_usage_acquired && gpu_usage != theApp.m_pMonitor->AllGpuUsage().end())
-                theApp.m_gpu_usage = gpu_usage->second;
+            if (vendorGpu && gpu_usage != theApp.m_pMonitor->AllGpuUsage().end())
+                vendorUsage = gpu_usage->second;
         }
+        if (vendorUsage >= 0 && vendorUsage <= 100)
+            theApp.m_gpu.Publish(gpuRequest, vendorUsage);
         if (!cpu_freq_acquired)
             theApp.m_cpu_freq = theApp.m_pMonitor->CpuFreq();
         //获取CPU温度
@@ -1699,7 +1810,7 @@ void CTrafficMonitorDlg::DoMonitorAcquisition()
             monitor_info.down_speed = theApp.m_in_speed;
             monitor_info.cpu_usage = theApp.m_cpu_usage;
             monitor_info.memory_usage = theApp.m_memory_usage;
-            monitor_info.gpu_usage = theApp.m_gpu_usage;
+            monitor_info.gpu_usage = theApp.m_gpu.Value();
             monitor_info.hdd_usage = theApp.m_hdd_usage;
             monitor_info.cpu_temperature = theApp.m_cpu_temperature;
             monitor_info.gpu_temperature = theApp.m_gpu_temperature;
@@ -1712,74 +1823,289 @@ void CTrafficMonitorDlg::DoMonitorAcquisition()
 
     m_monitor_time_cnt++;
 
-    //发送监控信息更新消息
-    SendMessage(WM_MONITOR_INFO_UPDATED);
+    if (!m_is_thread_exit.load())
+        ::PostMessage(m_hWnd, WM_MONITOR_INFO_UPDATED, 0, 0);
 }
 
-UINT CTrafficMonitorDlg::MonitorThreadCallback(LPVOID dwUser)
+UINT CTrafficMonitorDlg::MonitorThreadCallback(LPVOID user)
 {
-    CTrafficMonitorDlg* pThis = (CTrafficMonitorDlg*)dwUser;
-    while (true)
+    auto* dlg = static_cast<CTrafficMonitorDlg*>(user);
+    while (::WaitForSingleObject(dlg->m_sample_event, INFINITE) == WAIT_OBJECT_0)
     {
-        //获取一次监控数据
-        if (pThis->m_monitor_data_required)
+        if (dlg->m_is_thread_exit.load())
+            break;
+        if (dlg->m_resume_reinitialize.exchange(false))
         {
-            if (pThis->m_resume_reinitialize.exchange(false))
+            dlg->IniConnection();
+            bool operational = false;
+            CSingleLock lock(&dlg->m_conn_critical, TRUE);
+            for (size_t i = 0; i < dlg->m_connections.size(); ++i)
             {
-                pThis->IniConnection();
-                bool operational = false;
-                CSingleLock conn_sync(&pThis->m_conn_critical, TRUE);   // m_connections is shared with the UI thread
-                for (size_t i = 0; i < pThis->m_connections.size(); ++i)
+                if (dlg->GetConnectIfTable(static_cast<int>(i)).dwOperStatus == IF_OPER_STATUS_OPERATIONAL)
                 {
-                    if (pThis->GetConnectIfTable(static_cast<int>(i)).dwOperStatus == IF_OPER_STATUS_OPERATIONAL)
-                    {
-                        operational = true;
-                        break;
-                    }
+                    operational = true;
+                    break;
                 }
-                pThis->m_resume_adapter_operational = operational;
-                pThis->m_connection_change_flag = true;
-                pThis->m_last_in_bytes = 0;
-                pThis->m_last_out_bytes = 0;
             }
-            pThis->DoMonitorAcquisition();
-            //获取到监控数据后重置flag
-            pThis->m_monitor_data_required = false;
+            dlg->m_resume_adapter_operational = operational;
+            dlg->m_connection_change_flag = true;
+            dlg->m_last_in_bytes = dlg->m_last_out_bytes = 0;
         }
-        else
-        {
-            Sleep(10);
-        }
-
-        // 检查退出标志
-        if (pThis->m_is_thread_exit)
-        {
-            // 触发事件，通知主线程工作线程已退出
-            pThis->m_threadExitEvent.SetEvent();
-            return 0;
-        }
+        if (!dlg->m_is_thread_exit.load())
+            dlg->DoMonitorAcquisition();
     }
-
+    ::PostMessage(dlg->m_hWnd, WM_MONITOR_STOPPED, 0, 0);
     return 0;
 }
 
+void CTrafficMonitorDlg::UpdateVisibleDemand()
+{
+    const unsigned current = PresentationActive() && IsTaskbarWndValid() ? m_tBarDlg->VisibleItemMask() : 0;
+    if (current == m_visible_items) return;
+    m_visible_items = current;
+    if (m_closing) return;
+    theApp.RefreshSensorDemand();
+    RequestSample();
+}
+
+void CTrafficMonitorDlg::OnWindowPosChanged(WINDOWPOS* pos)
+{
+    CDialog::OnWindowPosChanged(pos);
+    const bool presented = IsWindowVisible() && !IsIconic();
+    if (presented == m_main_presented) return;
+    m_main_presented = presented;
+    if (m_monitor_thread && !m_closing && !m_is_thread_exit && !theApp.m_cfg_data.m_hide_main_window)
+        RequestSample();
+}
+
+tm_gpu::Mode CTrafficMonitorDlg::GpuDemand() const
+{
+    const auto mode = theApp.m_module_data.GpuMode();
+    if (mode == tm_gpu::Mode::Idle || !PresentationActive() || !theApp.m_module_data.monitor_enabled ||
+        m_is_thread_exit || !m_monitor_thread)
+        return tm_gpu::Mode::Idle;
+    if (theApp.m_cfg_data.m_show_task_bar_wnd && (VisibleTaskbarItems() & (1u << TDI_GPU_USAGE)))
+        return mode;
+    if (!theApp.m_cfg_data.m_hide_main_window && IsWindowVisible() && !IsIconic())
+    {
+        const auto& skin = m_skin.GetLayoutInfo();
+        const auto& layout = theApp.m_cfg_data.m_show_more_info ? skin.layout_l : skin.layout_s;
+        if (layout.GetItem(TDI_GPU_USAGE).show) return mode;
+    }
+    // The legacy plugin snapshot is only a consumer after an explicit opt-in.
+    return mode == tm_gpu::Mode::All && !theApp.m_plugins.GetPluginItems().empty() ?
+           mode : tm_gpu::Mode::Idle;
+}
+
+void CTrafficMonitorDlg::RequestSample()
+{
+    if (!m_sample_event || m_suspended || m_is_thread_exit.load() || !theApp.m_module_data.monitor_enabled)
+        return;
+    unsigned requested = theApp.m_cfg_data.m_show_task_bar_wnd ? VisibleTaskbarItems() : 0;
+    if (PresentationActive() && !theApp.m_cfg_data.m_hide_main_window && IsWindowVisible() && !IsIconic())
+    {
+        const auto& skin = m_skin.GetLayoutInfo();
+        const auto& layout = theApp.m_cfg_data.m_show_more_info ? skin.layout_l : skin.layout_s;
+        for (auto type : { TDI_HDD_USAGE, TDI_CPU_FREQ })
+            if (layout.GetItem(type).show)
+                requested |= 1u << type;
+    }
+    if (PresentationActive() && !theApp.m_plugins.GetPluginItems().empty())
+        requested |= (1u << TDI_CPU_FREQ) | (1u << TDI_HDD_USAGE);
+    if (GpuDemand() != theApp.m_gpu.Get().mode) theApp.RefreshSensorDemand();
+    m_sample_items.store(requested);
+    ::SetEvent(m_sample_event);
+}
+
+bool CTrafficMonitorDlg::StartMonitorThread()
+{
+    if (m_monitor_thread)
+        return !m_is_thread_exit.load();
+    m_sample_event = ::CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    if (!m_sample_event)
+        return false;
+    m_is_thread_exit = false;
+    m_connection_change_flag = true;
+    m_last_in_bytes = m_last_out_bytes = 0;
+    m_monitor_thread = AfxBeginThread(MonitorThreadCallback, this, THREAD_PRIORITY_NORMAL, 0, CREATE_SUSPENDED);
+    if (!m_monitor_thread)
+    {
+        ::CloseHandle(m_sample_event);
+        m_sample_event = nullptr;
+        return false;
+    }
+    m_monitor_thread->m_bAutoDelete = FALSE;
+    m_monitor_thread->ResumeThread();
+    return true;
+}
+
+void CTrafficMonitorDlg::RequestMonitorStop()
+{
+    theApp.m_gpu.Select(tm_gpu::Mode::Idle);
+    KillTimer(MONITOR_TIMER);
+    KillTimer(INIT_CONNECT_TIMER);
+    KillTimer(DELAY_TIMER);
+    m_resume_retry_count = 0;
+    m_resume_reinitialize = false;
+    if (m_monitor_thread && !m_is_thread_exit.exchange(true))
+    {
+        ::SetEvent(m_sample_event);
+        // A window message normally completes shutdown. Also check for an early worker exit.
+        SetTimer(MONITOR_CLEANUP_TIMER, 250, nullptr);
+    }
+}
+
+void CTrafficMonitorDlg::FinishMonitorStop()
+{
+    if (!m_monitor_thread || !m_is_thread_exit || ::WaitForSingleObject(m_monitor_thread->m_hThread, 0) != WAIT_OBJECT_0)
+        return;
+    KillTimer(MONITOR_CLEANUP_TIMER);
+    delete m_monitor_thread;
+    m_monitor_thread = nullptr;
+    ::CloseHandle(m_sample_event);
+    m_sample_event = nullptr;
+    m_cpu_usage_helper.ReleasePdhQuery();
+    m_cpu_freq_helper.Release();
+    m_disk_usage_helper.Release();
+    m_get_disk_usage_by_pdh = false;
+    m_is_thread_exit = false;
+    theApp.m_plugins.StopIsolatedPlugins();
+    if (m_closing)
+    {
+        PostMessage(WM_CLOSE);
+        return;
+    }
+    if (m_restart_after_stop)
+    {
+        m_restart_after_stop = false;
+        SetMonitoring(true);
+        return;
+    }
+    theApp.SaveConfig();
+    theApp.SyncModuleMenuChecks();
+}
+
+LRESULT CTrafficMonitorDlg::OnMonitorStopped(WPARAM, LPARAM)
+{
+    FinishMonitorStop();
+    return 0;
+}
 
 void CTrafficMonitorDlg::ExitMonitorThread()
 {
-    // 通知线程退出
-    m_is_thread_exit = true;
-
-    // 等待线程退出
-    ::WaitForSingleObject(m_threadExitEvent.m_hObject, 1000);
+    if (!m_monitor_thread) return;
+    // Normal WM_CLOSE is deferred. Only window teardown reaches this final lifetime barrier.
+    m_closing = true;
+    RequestMonitorStop();
+    ::WaitForSingleObject(m_monitor_thread->m_hThread, INFINITE);
+    FinishMonitorStop();
 }
 
+void CTrafficMonitorDlg::SetMonitoring(bool enabled)
+{
+    if (m_closing) return;
+    if (m_is_thread_exit)
+    {
+        m_restart_after_stop = enabled;
+        return;
+    }
+    if (enabled == theApp.m_module_data.monitor_enabled) return;
+    if (enabled && !StartMonitorThread())
+    {
+        ShowNotifyTip(L"监控", L"无法启动采集线程，请稍后重试。");
+        return;
+    }
+    theApp.m_module_data.monitor_enabled = enabled;
+    if (enabled)
+    {
+        theApp.m_plugins.ResumeIsolatedPlugins();
+        theApp.SendSettingsToPlugin();
+        SetTimer(MAIN_TIMER, 1000, nullptr);
+        if (!m_suspended)
+            SetTimer(MONITOR_TIMER, theApp.m_general_data.monitor_time_span, nullptr);
+        RequestSample();
+        if (theApp.m_cfg_data.m_show_task_bar_wnd)
+            OpenTaskBarWnd();
+        if (!theApp.m_cfg_data.m_hide_main_window)
+            ShowWindow(SW_SHOWNOACTIVATE);
+    }
+    else
+    {
+        RequestMonitorStop();
+        KillTimer(MAIN_TIMER);
+        ShowWindow(SW_HIDE);
+        if (!theApp.m_general_data.show_notify_icon)
+        {
+            theApp.m_general_data.show_notify_icon = true;
+            if (!m_shell_recovering) PublishNotifyIcon();
+        }
+        CloseTaskBarWnd();
+        CCommon::WStringCopy(m_ntIcon.szTip, 128, L"TaskBarPlusPlus · 监控已暂停");
+        if (!m_shell_recovering) ::Shell_NotifyIcon(NIM_MODIFY, &m_ntIcon);
+    }
+    theApp.RefreshSensorDemand();
+    theApp.SyncModuleMenuChecks();
+    if (enabled || !m_monitor_thread) theApp.SaveConfig();
+}
+
+void CTrafficMonitorDlg::ApplyNativeSettings()
+{
+#ifndef WITHOUT_TEMPERATURE
+    theApp.UpdateOpenHardwareMonitorEnableState();
+#endif
+    if (IsTaskbarWndValid())
+    {
+        m_tBarDlg->ApplySettings();
+        m_tBarDlg->WidthChanged();
+        m_tBarDlg->Invalidate(FALSE);
+    }
+    if (theApp.m_module_data.monitor_enabled && !m_suspended && !m_is_thread_exit)
+    {
+        SetTimer(MONITOR_TIMER, theApp.m_general_data.monitor_time_span, nullptr);
+        RequestSample();
+    }
+    theApp.RefreshSensorDemand();
+    theApp.SaveConfig();
+    theApp.SyncModuleMenuChecks();
+}
 
 void CTrafficMonitorDlg::OnTimer(UINT_PTR nIDEvent)
 {
+    if (nIDEvent == IconRetryTimer)
+    {
+        // This recovery path must also work while monitoring is paused.
+        if (!m_icon_retry_ms || !theApp.m_general_data.show_notify_icon || m_closing || m_shell_recovering)
+            ResetIconRetry();
+        else if (!PresentationActive())
+            KillTimer(IconRetryTimer);
+        else
+            RequestNotifyIconTip();
+        return;
+    }
+    if (nIDEvent == ShellRecoveryTimer)
+    {
+        CheckShellRecovery();
+        return;
+    }
+    if (nIDEvent == MONITOR_CLEANUP_TIMER)
+    {
+        FinishMonitorStop();
+        return;
+    }
+    if (m_closing) return;
+    if (m_shell_recovering && (nIDEvent == TASKBAR_TIMER || nIDEvent == DELETE_NOTIFY_ICON_TIMER))
+        return;
+    if (nIDEvent == SENSOR_TIMER)
+    {
+        if (PresentationActive()) theApp.PollAdvancedSensors();
+        return;
+    }
+    if (nIDEvent != MAIN_TIMER && (!theApp.m_module_data.monitor_enabled || m_suspended))
+        return;
     if (nIDEvent == INIT_CONNECT_TIMER)
     {
         const bool operational = m_resume_adapter_operational.load();
-        if (operational || ++m_resume_retry_count > ForkConfig::RESUME_MAX_RETRIES)
+        if (!theApp.m_module_data.monitor_enabled || operational || ++m_resume_retry_count > ForkConfig::RESUME_MAX_RETRIES)
         {
             KillTimer(INIT_CONNECT_TIMER);
             m_resume_retry_count = 0;
@@ -1787,15 +2113,14 @@ void CTrafficMonitorDlg::OnTimer(UINT_PTR nIDEvent)
         else
         {
             m_resume_reinitialize = true;
-            m_monitor_data_required = true;
+            RequestSample();
         }
         return;
     }
     // TODO: 在此添加消息处理程序代码和/或调用默认值
     if (nIDEvent == MONITOR_TIMER)
     {
-        //通知线程获取监控数据
-        m_monitor_data_required = true;
+        RequestSample();
     }
 
     if (nIDEvent == MAIN_TIMER)
@@ -1807,7 +2132,7 @@ void CTrafficMonitorDlg::OnTimer(UINT_PTR nIDEvent)
             //放在初始化函数中可能会出现设置置顶无效的问题
             SetAlwaysOnTop();       //设置窗口置顶
             SetMousePenetrate();    //设置鼠标穿透
-            if (theApp.m_cfg_data.m_hide_main_window)   //设置隐藏主窗口
+            if (theApp.m_cfg_data.m_hide_main_window || !theApp.m_module_data.monitor_enabled)
                 ShowWindow(SW_HIDE);
 
             //打开任务栏窗口
@@ -1840,6 +2165,27 @@ void CTrafficMonitorDlg::OnTimer(UINT_PTR nIDEvent)
             m_first_start = false;
         }
 
+        if (!theApp.m_module_data.monitor_enabled)
+        {
+            KillTimer(MAIN_TIMER);
+            return;
+        }
+        if (!PresentationActive() || m_shell_recovering) return;
+        if (theApp.IsWindows11Taskbar() && theApp.m_cfg_data.m_show_task_bar_wnd &&
+            (!IsTaskbarWndValid() || !m_tBarDlg->HasTaskbarHost()))
+        {
+            ScheduleShellRecovery();
+            return;
+        }
+        theApp.m_plugins.DrainIsolationNotices([this](const std::wstring& text, bool changed)
+        {
+            if (!text.empty()) ShowNotifyTip(L"TaskBarPlusPlus · 插件", text.c_str());
+            if (changed && IsTaskbarWndValid())
+            {
+                m_tBarDlg->WidthChanged();
+                m_tBarDlg->Invalidate(FALSE);
+            }
+        });
         if (theApp.m_main_wnd_data.m_always_on_top && !theApp.m_cfg_data.m_hide_main_window)
         {
             //每隔1秒钟就判断一下前台窗口是否全屏
@@ -1919,7 +2265,7 @@ void CTrafficMonitorDlg::OnTimer(UINT_PTR nIDEvent)
                     CloseTaskBarWnd();
                     OpenTaskBarWnd();
                     m_insert_to_taskbar_cnt++;
-                    if (m_tBarDlg->GetCannotInsertToTaskBar() && m_insert_to_taskbar_cnt >= WARN_INSERT_TO_TASKBAR_CNT)
+                    if (IsTaskbarWndValid() && m_tBarDlg->GetCannotInsertToTaskBar() && m_insert_to_taskbar_cnt >= WARN_INSERT_TO_TASKBAR_CNT)
                     {
                         //写入错误日志
                         CString info = CCommon::LoadText(IDS_CONNOT_INSERT_TO_TASKBAR_ERROR_LOG);
@@ -1934,7 +2280,7 @@ void CTrafficMonitorDlg::OnTimer(UINT_PTR nIDEvent)
                         }
                     }
                 }
-                if (!m_tBarDlg->GetCannotInsertToTaskBar())
+                if (IsTaskbarWndValid() && !m_tBarDlg->GetCannotInsertToTaskBar())
                 {
                     m_insert_to_taskbar_cnt = 0;
                 }
@@ -2139,7 +2485,7 @@ void CTrafficMonitorDlg::OnTimer(UINT_PTR nIDEvent)
             erro_log_write = false;
         }
 
-        UpdateNotifyIconTip();
+        if (!m_icon_retry_ms) RequestNotifyIconTip();
 
 
     }
@@ -2173,14 +2519,14 @@ void CTrafficMonitorDlg::OnTimer(UINT_PTR nIDEvent)
         if (IsTaskbarWndValid())
         {
             //启动时就隐藏主窗体的情况下，无法收到dpichange消息，故需要手动检查
-            //每次100ms*10执行一次屏幕DPI检查
-            if (m_taskbar_timer_cnt % 10 == 0)
+            //每秒检查一次窗口所在显示器的 DPI。
+            if (m_taskbar_timer_cnt % 4 == 0)
             {
                 m_tBarDlg->CheckWindowMonitorDPI();
             }
 
             m_tBarDlg->AdjustWindowPos();
-            m_tBarDlg->Invalidate(FALSE);
+            UpdateVisibleDemand();
         }
     }
 
@@ -2309,8 +2655,8 @@ void CTrafficMonitorDlg::OnNetworkInfo()
     aDlg.m_start_time = m_start_time;
     aDlg.DoModal();
     //SetAlwaysOnTop(); //由于在“连接详情”对话框内设置了取消窗口置顶，所有在对话框关闭后，重新设置窗口置顶
-    if (m_tBarDlg != nullptr)
-        m_tBarDlg->m_tool_tips.SetWindowPos(&wndTopMost, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);  //重新设置任务栏窗口的提示信息置顶
+    if (IsTaskbarWndValid() && m_tBarDlg->m_tool_tips.GetSafeHwnd())
+        m_tBarDlg->m_tool_tips.SetWindowPos(&wndTopMost, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
 }
 
 
@@ -2361,6 +2707,15 @@ void CTrafficMonitorDlg::OnTransparency40()
 
 void CTrafficMonitorDlg::OnClose()
 {
+    if (m_monitor_thread)
+    {
+        m_closing = true;
+        RequestMonitorStop();
+        return;
+    }
+    m_closing = true;
+    theApp.UnregisterPromptLibraryHotkey();
+    theApp.ClosePromptLibraryPanel();
     // TODO: 在此添加消息处理程序代码和/或调用默认值
     theApp.m_cannot_save_config_warning = true;
     theApp.m_cannot_save_global_config_warning = true;
@@ -2588,6 +2943,7 @@ afx_msg LRESULT CTrafficMonitorDlg::OnNotifyIcon(WPARAM wParam, LPARAM lParam)
     }
     if (lParam == WM_RBUTTONUP)
     {
+        theApp.RememberPromptTarget();
         if (dialog_exist)       //有打开的对话框时，点击通知区图标后将焦点设置到对话框
         {
             ::SetForegroundWindow(handle);
@@ -2595,10 +2951,7 @@ afx_msg LRESULT CTrafficMonitorDlg::OnNotifyIcon(WPARAM wParam, LPARAM lParam)
         else
         {
             //在通知区点击右键弹出右键菜单
-            if (IsTaskbarWndValid())        //如果显示了任务栏窗口，则在右击了通知区图标后将焦点设置到任务栏窗口
-                m_tBarDlg->SetForegroundWindow();
-            else                //否则将焦点设置到主窗口
-                SetForegroundWindow();
+            SetForegroundWindow();
             CPoint point1;  //定义一个用于确定光标位置的位置
             GetCursorPos(&point1);  //获取当前光标的位置，以便使得菜单可以跟随光标
             theApp.m_main_menu.GetSubMenu(0)->SetDefaultItem(-1);       //设置没有默认菜单项
@@ -2646,13 +2999,19 @@ void CTrafficMonitorDlg::OnShowNotifyIcon()
 
 void CTrafficMonitorDlg::OnDestroy()
 {
+    ResetIconRetry();
+    KillTimer(ShellRecoveryTimer);
+    ++m_shell_generation;
+    if (m_wts_registered) ::WTSUnRegisterSessionNotification(m_hWnd);
+    if (m_display_notification) ::UnregisterPowerSettingNotification(m_display_notification);
     CDialog::OnDestroy();
 
     //程序退出时删除通知栏图标
-    ::Shell_NotifyIcon(NIM_DELETE, &m_ntIcon);
+    if (!m_shell_recovering) ::Shell_NotifyIcon(NIM_DELETE, &m_ntIcon);
 
     // 停止监控线程
     ExitMonitorThread();
+    theApp.StopAdvancedSensors();
 }
 
 
@@ -2744,7 +3103,8 @@ void CTrafficMonitorDlg::OnShowTaskBarWnd()
     if (!theApp.m_cfg_data.m_show_task_bar_wnd)
     {
         theApp.m_cfg_data.m_show_task_bar_wnd = true;
-        OpenTaskBarWnd();
+        if (!theApp.m_module_data.monitor_enabled) SetMonitoring(true);
+        else OpenTaskBarWnd();
     }
     else
     {
@@ -2756,6 +3116,7 @@ void CTrafficMonitorDlg::OnShowTaskBarWnd()
             theApp.m_general_data.show_notify_icon = true;
         }
     }
+    theApp.RefreshSensorDemand();
     theApp.SaveConfig();
 }
 
@@ -2772,27 +3133,76 @@ void CTrafficMonitorDlg::OnAppAbout()
 //当资源管理器重启时会触发此消息
 LRESULT CTrafficMonitorDlg::OnTaskBarCreated(WPARAM wParam, LPARAM lParam)
 {
-    if (m_tBarDlg != nullptr)
+    // Explorer may be waiting for this broadcast to return. Never call back
+    // into the shell, destroy an embedded child or reparent from this handler.
+    ScheduleShellRecovery();
+    return 0;
+}
+
+void CTrafficMonitorDlg::ScheduleShellRecovery()
+{
+    if (m_closing) return;
+    ResetIconRetry();
+    m_shell_recovering = true;
+    m_shell_acknowledged = false;
+    m_tip_probe = nullptr;
+    m_shell_probe = nullptr;
+    ++m_shell_generation;
+    m_shell_retry_ms = 120;
+    SetTimer(ShellRecoveryTimer, m_shell_retry_ms, nullptr);
+}
+
+void CALLBACK CTrafficMonitorDlg::OnShellReady(HWND hwnd, UINT, ULONG_PTR generation, LRESULT)
+{
+    // SendMessageCallback delivers this on the calling UI thread. Its token
+    // does not retain an object pointer or keep the application alive.
+    auto* host = Instance();
+    if (!host || host->m_closing || !host->m_shell_recovering ||
+        generation != host->m_shell_generation || hwnd != host->m_shell_probe) return;
+    host->m_shell_acknowledged = true;
+    host->SetTimer(ShellRecoveryTimer, 75, nullptr);
+}
+
+void CTrafficMonitorDlg::CheckShellRecovery()
+{
+    KillTimer(ShellRecoveryTimer);
+    if (!m_shell_recovering || m_closing) return;
+    if (!PresentationActive()) return; // resume notification schedules a fresh probe
+    if (m_visible_items)
     {
-        CloseTaskBarWnd();
-        if (theApp.m_general_data.show_notify_icon)
-        {
-            //重新添加通知栏图标
-            ::Shell_NotifyIcon(NIM_ADD, &m_ntIcon);
-        }
-        OpenTaskBarWnd();
+        m_visible_items = 0;
+        theApp.RefreshSensorDemand();
+        RequestSample();
     }
-    else
+    const HWND shell = ::FindWindowW(L"Shell_TrayWnd", nullptr);
+    if (!shell || shell != m_shell_probe)
     {
-        if (theApp.m_general_data.show_notify_icon)
-            ::Shell_NotifyIcon(NIM_ADD, &m_ntIcon);
+        m_shell_probe = shell;
+        m_shell_acknowledged = false;
+        ++m_shell_generation;
+        if (shell && !::SendMessageCallbackW(shell, WM_NULL, 0, 0, OnShellReady, m_shell_generation))
+            m_shell_probe = nullptr;
     }
-    return LRESULT();
+    if (!m_shell_acknowledged || !shell || ::IsHungAppWindow(shell) ||
+        m_menu_popuped || (IsTaskbarWndValid() && m_tBarDlg->MenuActive()))
+    {
+        // An unresponsive window has at most one outstanding request. Do not
+        // poll it synchronously, even while there is no shell or menu owner.
+        m_shell_retry_ms = min(2500u, m_shell_retry_ms * 2);
+        SetTimer(ShellRecoveryTimer, m_shell_retry_ms, nullptr);
+        return;
+    }
+    m_shell_recovering = false;
+    if (m_tBarDlg) CloseTaskBarWnd();
+    if (theApp.m_general_data.show_notify_icon)
+        PublishNotifyIcon();
+    OpenTaskBarWnd();
 }
 
 
 void CTrafficMonitorDlg::OnShowMainWnd()
 {
+    if (!theApp.m_module_data.monitor_enabled) SetMonitoring(true);
     // TODO: 在此添加命令处理程序代码
     if (!theApp.m_cfg_data.m_hide_main_window)
     {
@@ -2888,19 +3298,95 @@ void CTrafficMonitorDlg::OnLButtonDblClk(UINT nFlags, CPoint point)
 }
 
 
+void CTrafficMonitorDlg::OnMonitorEnable()
+{
+    SetMonitoring(m_is_thread_exit ? !m_restart_after_stop : !theApp.m_module_data.monitor_enabled);
+}
+
+void CTrafficMonitorDlg::OnPromptLibraryOpen()
+{
+    theApp.OpenPromptLibrary(false);
+}
+
+void CTrafficMonitorDlg::OnPromptNew()
+{
+    theApp.OpenPromptLibrary(false, true);
+}
+
+void CTrafficMonitorDlg::OnPromptLibraryQuickSave()
+{
+    theApp.OpenPromptLibrary(true);
+}
+
+void CTrafficMonitorDlg::OnPromptLibraryEnable()
+{
+    theApp.ApplyPromptLibraryEnabled(!theApp.m_module_data.prompt_library_enabled, true);
+    theApp.SaveConfig();
+    theApp.SyncModuleMenuChecks();
+}
+
+void CTrafficMonitorDlg::OnAdvancedSensorsEnable()
+{
+    theApp.m_module_data.advanced_sensors_enabled = !theApp.m_module_data.advanced_sensors_enabled;
+    theApp.ApplyAdvancedSensorsEnabled();
+    theApp.SaveConfig();
+    if (IsTaskbarWndValid()) m_tBarDlg->Invalidate(FALSE);
+}
+
+void CTrafficMonitorDlg::OnAdvancedSensorsStatus()
+{
+    theApp.ShowAdvancedSensorsStatus();
+}
+
+void CTrafficMonitorDlg::OnPromptHotkeyPreset(UINT nID)
+{
+    const wchar_t* hotkey = nullptr;
+    switch (nID)
+    {
+    case ID_PROMPT_HOTKEY_CTRL_ALT_P: hotkey = L"Ctrl+Alt+P"; break;
+    case ID_PROMPT_HOTKEY_CTRL_SHIFT_P: hotkey = L"Ctrl+Shift+P"; break;
+    case ID_PROMPT_HOTKEY_CTRL_ALT_SPACE: hotkey = L"Ctrl+Alt+Space"; break;
+    default: return;
+    }
+    if (theApp.m_module_data.prompt_library_hotkey == hotkey)
+        return;
+    theApp.m_module_data.prompt_library_hotkey = hotkey;
+    if (theApp.m_module_data.prompt_library_enabled)
+        theApp.RegisterPromptLibraryHotkey(true);
+    theApp.SaveConfig();
+    theApp.SyncModuleMenuChecks();
+}
+
+void CTrafficMonitorDlg::OnHotKey(UINT nHotKeyId, UINT nKeyCode, UINT nModifiers)
+{
+    if (!theApp.m_module_data.prompt_library_enabled) return;
+    if (nHotKeyId == HOTKEY_ID_PROMPT_CAPTURE || nHotKeyId == HOTKEY_ID_PROMPT_LIBRARY)
+    {
+        theApp.RememberPromptTarget(true);
+        theApp.OpenPromptLibrary(nHotKeyId == HOTKEY_ID_PROMPT_CAPTURE);
+    }
+}
+
 void CTrafficMonitorDlg::OnOptions()
 {
-    _OnOptions(0, this);
+    ShowNativeSettings();
 }
 
 
 //通过任务栏窗口的右键菜单打开“选项”对话框
 void CTrafficMonitorDlg::OnOptions2()
 {
-    CWnd* pParent = this;
-    if (IsTaskbarWndValid())
-        pParent = m_tBarDlg;
-    _OnOptions(1, pParent);
+    ShowNativeSettings();
+}
+
+void CTrafficMonitorDlg::OnClassicOptions()
+{
+    OpenAdvancedOptions(1);
+}
+
+void CTrafficMonitorDlg::OpenAdvancedOptions(int tab)
+{
+    _OnOptions(tab, this);
 }
 
 
@@ -2983,23 +3469,24 @@ void CTrafficMonitorDlg::OnShowNetSpeed()
 
 BOOL CTrafficMonitorDlg::OnQueryEndSession()
 {
-    if (!CDialog::OnQueryEndSession())
-        return FALSE;
-
-    // TODO:  在此添加专用的查询结束会话代码
-    theApp.SaveConfig();
-    theApp.SaveGlobalConfig();
-    SaveHistoryTrafficFull();  // 系统关机时使用完整保存，确保所有数据都保存
-    BackupHistoryTrafficFile();
-
-    if (theApp.m_debug_log)
-    {
-        CCommon::WriteLog(_T("TrafficMonitor进程已被终止，设置已保存。"), (theApp.m_config_dir + L".\\debug.log").c_str());
-    }
-
+    // An application close request can be cancelled by another application.
+    // Persist only once Windows confirms the session will actually end.
     return TRUE;
 }
 
+void CTrafficMonitorDlg::OnEndSession(BOOL ending)
+{
+    if (ending)
+    {
+        theApp.m_cannot_save_config_warning = false;
+        theApp.m_cannot_save_global_config_warning = false;
+        theApp.SaveConfig();
+        theApp.SaveGlobalConfig();
+        SaveHistoryTrafficFull();
+        BackupHistoryTrafficFile();
+    }
+    CDialog::OnEndSession(ending);
+}
 
 void CTrafficMonitorDlg::OnPaint()
 {
@@ -3062,7 +3549,9 @@ afx_msg LRESULT CTrafficMonitorDlg::OnDpichanged(WPARAM wParam, LPARAM lParam)
 
 afx_msg LRESULT CTrafficMonitorDlg::OnTaskbarWndClosed(WPARAM wParam, LPARAM lParam)
 {
+    KillTimer(TASKBAR_TIMER);
     theApp.m_cfg_data.m_show_task_bar_wnd = false;
+    theApp.RefreshSensorDemand();
     //关闭任务栏窗口后，如果没有显示通知区图标，且没有显示主窗口或设置了鼠标穿透，则将通知区图标显示出来
     if (!theApp.m_general_data.show_notify_icon && theApp.IsForceShowNotifyIcon())
     {
@@ -3076,6 +3565,16 @@ afx_msg LRESULT CTrafficMonitorDlg::OnTaskbarWndClosed(WPARAM wParam, LPARAM lPa
 
 afx_msg LRESULT CTrafficMonitorDlg::OnMonitorInfoUpdated(WPARAM wParam, LPARAM lParam)
 {
+    if (!PresentationActive() || m_shell_recovering || m_is_thread_exit ||
+        !theApp.m_module_data.monitor_enabled) return 0;
+    if (m_refresh_connection_menu.exchange(false))
+    {
+        IniConnectionMenu(theApp.m_main_menu.GetSubMenu(0)->GetSubMenu(0));
+        IniConnectionMenu(theApp.m_main_menu_plugin.GetSubMenu(0)->GetSubMenu(0));
+        IniTaskBarConnectionMenu();
+    }
+    if (IsTaskbarWndValid())
+        m_tBarDlg->Invalidate(FALSE);
     Invalidate(FALSE);      //刷新窗口信息
 
     //更新鼠标提示
@@ -3094,6 +3593,8 @@ afx_msg LRESULT CTrafficMonitorDlg::OnMonitorInfoUpdated(WPARAM wParam, LPARAM l
 
 LRESULT CTrafficMonitorDlg::OnDisplaychange(WPARAM wParam, LPARAM lParam)
 {
+    theApp.m_gpu.Select(tm_gpu::Mode::Idle);
+    RequestSample();
     GetScreenSize();
     CheckWindowPos(true);
     if (IsTaskbarWndValid())
@@ -3160,8 +3661,7 @@ void CTrafficMonitorDlg::OnDisplaySettings()
         theApp.m_taskbar_data.plugin_display_item = dlg.GetPluginDisplayItem();
         //CloseTaskBarWnd();
         //OpenTaskBarWnd();
-        if (IsTaskbarWndValid())
-            m_tBarDlg->WidthChanged();
+        ApplyNativeSettings();
     }
 }
 
@@ -3270,29 +3770,98 @@ void CTrafficMonitorDlg::OnPluginDetailTaksbar()
 }
 
 
+void CTrafficMonitorDlg::UpdatePresentation()
+{
+    if (m_closing) return;
+    if (!PresentationActive())
+    {
+        KillTimer(TASKBAR_TIMER);
+        if (IsTaskbarWndValid()) m_tBarDlg->PauseRendering(true);
+        m_visible_items = 0;
+        m_sample_items.store(0);
+        theApp.m_gpu.Select(tm_gpu::Mode::Idle);
+        theApp.StopAdvancedSensors();
+        return;
+    }
+    if (m_shell_recovering)
+    {
+        ScheduleShellRecovery();
+        return;
+    }
+    if (m_icon_retry_ms) SetTimer(IconRetryTimer, m_icon_retry_ms, nullptr);
+    if (theApp.m_module_data.monitor_enabled && theApp.m_cfg_data.m_show_task_bar_wnd)
+    {
+        if (!IsTaskbarWndValid() || !m_tBarDlg->HasTaskbarHost())
+        {
+            if (m_tBarDlg) CloseTaskBarWnd();
+            OpenTaskBarWnd();
+        }
+        if (IsTaskbarWndValid())
+        {
+            m_tBarDlg->PauseRendering(false);
+            SetTimer(TASKBAR_TIMER, 250, nullptr);
+        }
+    }
+    UpdateVisibleDemand();
+    theApp.RefreshSensorDemand();
+}
+
+LRESULT CTrafficMonitorDlg::OnSessionChanged(WPARAM change, LPARAM)
+{
+    if (change == WTS_SESSION_LOCK || change == WTS_SESSION_UNLOCK)
+    {
+        const bool previous = PresentationActive();
+        m_session_locked = change == WTS_SESSION_LOCK;
+        if (previous != PresentationActive()) UpdatePresentation();
+    }
+    return 0;
+}
+
 UINT CTrafficMonitorDlg::OnPowerBroadcast(UINT nPowerEvent, LPARAM nEventData)
 {
+    if (nPowerEvent == PBT_POWERSETTINGCHANGE && nEventData)
+    {
+        auto* event = reinterpret_cast<const POWERBROADCAST_SETTING*>(nEventData);
+        if (IsEqualGUID(event->PowerSetting, SessionDisplayStatus) && event->DataLength == sizeof(DWORD))
+        {
+            DWORD display{};
+            memcpy(&display, event->Data, sizeof(display));
+            const bool previous = PresentationActive();
+            m_display_off = display == 0;
+            if (previous != PresentationActive()) UpdatePresentation();
+        }
+        return TRUE;
+    }
     if (nPowerEvent == PBT_APMSUSPEND)
     {
         KillTimer(INIT_CONNECT_TIMER);
         m_resume_retry_count = 0;
         KillTimer(MONITOR_TIMER);
-        m_monitor_data_required = false;
+        m_suspended = true;
+        if (m_sample_event && !m_is_thread_exit) ::ResetEvent(m_sample_event);
+        UpdatePresentation();
     }
     else if (nPowerEvent == PBT_APMRESUMEAUTOMATIC ||
              nPowerEvent == PBT_APMRESUMESUSPEND ||
              nPowerEvent == PBT_APMRESUMECRITICAL)
     {
-        if (m_resume_retry_count == 0)
+        m_suspended = false;
+        UpdatePresentation();
+        if (theApp.m_module_data.monitor_enabled && !m_is_thread_exit && m_resume_retry_count == 0)
         {
             m_resume_retry_count = 1;
             m_resume_adapter_operational = false;
             m_resume_reinitialize = true;
-            m_monitor_data_required = true;
+            RequestSample();
             SetTimer(MONITOR_TIMER, theApp.m_general_data.monitor_time_span, nullptr);
             KillTimer(INIT_CONNECT_TIMER);
             SetTimer(INIT_CONNECT_TIMER, ForkConfig::RESUME_RETRY_INTERVAL_MS, nullptr);
         }
+    }
+    else if (nPowerEvent == PBT_APMPOWERSTATUSCHANGE)
+    {
+        theApp.m_gpu.Select(tm_gpu::Mode::Idle);
+        RequestSample();
     }
     return CDialog::OnPowerBroadcast(nPowerEvent, nEventData);
 }

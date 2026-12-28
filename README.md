@@ -1,3 +1,11 @@
+# TaskBarPlusPlus 1.87.2 · Windows 11 x64
+
+本分支提供原生任务栏监控、按需传感器和本地提示词快捷面板。请从[使用与构建说明](README_TaskBarPlusPlus.md)开始。当前版本的图片、性能数据与范围见[实测记录](evidence/review-1.87.2/验收记录.md)，运行依赖见[第三方声明](THIRD_PARTY_NOTICES.md)。
+
+下方保存基座项目的说明、作者与许可。基座发行版的下载链接、驱动和安装说明仅适用于该基座。
+
+---
+
 # TrafficMonitor: Massimo's fork
 
 <p align="center">

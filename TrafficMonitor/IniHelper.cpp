@@ -7,39 +7,56 @@ CIniHelper::CIniHelper(const wstring& file_path, bool force_utf8)
     m_file_path = file_path;
     ifstream file_stream{ file_path };
     if (!file_stream.is_open())
+    {
+        // Never overwrite an existing configuration with defaults just
+        // because a lock or access error temporarily prevented reading it.
+        const DWORD attributes = ::GetFileAttributesW(file_path.c_str());
+        const DWORD error = ::GetLastError();
+        m_read_failed = attributes != INVALID_FILE_ATTRIBUTES ||
+            (error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND);
         return;
+    }
+    m_had_file = true;
     // 获取文件大小
     file_stream.seekg(0, std::ios::end);
-    size_t file_size = static_cast<size_t>(file_stream.tellg());
+    const auto size = file_stream.tellg();
+    if (size < 0 || size > INT_MAX)
+    {
+        m_read_failed = true;
+        return;
+    }
+    size_t file_size = static_cast<size_t>(size);
     file_stream.seekg(0, std::ios::beg);
     // 读取文件内容
     string ini_str;
-    ini_str.resize(file_size + 1);
-    file_stream.read(&ini_str[0], file_size);
-    // 检查并添加末尾的空行
-    if (!ini_str.empty() && ini_str.back() != L'\n')
-        ini_str.push_back(L'\n');
-    bool is_utf8;
-    if (force_utf8)
+    ini_str.resize(file_size);
+    file_stream.read(ini_str.data(), static_cast<std::streamsize>(file_size));
+    if (file_stream.bad() || (file_size && !file_stream.gcount()))
     {
-        is_utf8 = true;
+        m_read_failed = true;
+        return;
     }
-    else
+    ini_str.resize(static_cast<size_t>(file_stream.gcount()));
+    if (ini_str.find('\0') != string::npos)
     {
-        //判断文件是否是utf8编码
-        if (ini_str.size() >= 3 && ini_str[0] == -17 && ini_str[1] == -69 && ini_str[2] == -65)
-        {
-            //如果有UTF8的BOM，则删除BOM
-            is_utf8 = true;
-            ini_str = ini_str.substr(3);
-        }
-        else
-        {
-            is_utf8 = false;
-        }
+        m_read_failed = true;
+        return;
     }
-    //转换成Unicode
+    m_had_bom = ini_str.compare(0, 3, "\xEF\xBB\xBF") == 0;
+    if (m_had_bom) ini_str.erase(0, 3);
+    // PowerShell 7 and current Windows editors may write UTF-8 without
+    // a signature. Preserve the legacy ANSI fallback for non-UTF-8 files.
+    const bool valid_utf8 = ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, ini_str.c_str(), -1, nullptr, 0) > 0;
+    if (m_had_bom && !valid_utf8)
+    {
+        m_read_failed = true;
+        return;
+    }
+    const bool is_utf8 = force_utf8 || m_had_bom || valid_utf8;
+    if (!ini_str.empty() && ini_str.back() != '\n')
+        ini_str.push_back('\n');
     m_ini_str = CCommon::StrToUnicode(ini_str.c_str(), is_utf8);
+    m_last_saved = m_ini_str;
 }
 
 CIniHelper::CIniHelper(UINT id, bool is_utf8)
@@ -265,23 +282,38 @@ bool CIniHelper::RemoveSection(const wstring& AppName)
 
 bool CIniHelper::Save()
 {
-    if (m_file_path.empty())
+    if (m_file_path.empty() || m_read_failed)
         return false;
-    ofstream file_stream{ m_file_path };
-    if(file_stream.fail())
+    if (m_had_file && m_had_bom == m_save_as_utf8 && m_ini_str == m_last_saved)
+        return true;
+
+    const string ini_str{ CCommon::UnicodeToStr(m_ini_str.c_str(), m_save_as_utf8) };
+    if (!m_ini_str.empty() && ini_str.empty()) return false;
+    // 先写入同目录下的临时文件，避免写入中断时损坏原配置文件
+    wstring temp_path = m_file_path + L".tmp.XXXXXX";
+    if (_wmktemp_s(temp_path.data(), temp_path.size() + 1) != 0)
         return false;
-    string ini_str{ CCommon::UnicodeToStr(m_ini_str.c_str(), m_save_as_utf8) };
-    if (m_save_as_utf8)     //如果以UTF8编码保存，先插入BOM
+
+    FILE* file{};
+    // x：仅新建文件；t：保持文本模式；c：调用 fflush 时将数据写入磁盘
+    if (_wfopen_s(&file, temp_path.c_str(), L"wxtc") != 0)
+        return false;
+
+    bool success = !m_save_as_utf8 || fputs("\xEF\xBB\xBF", file) != EOF;
+    success = success && fwrite(ini_str.data(), 1, ini_str.size(), file) == ini_str.size() && fflush(file) == 0;
+    if (fclose(file) != 0)
+        success = false;
+
+    if (success && MoveFileExW(temp_path.c_str(), m_file_path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
     {
-        string utf8_bom;
-        utf8_bom.push_back(-17);
-        utf8_bom.push_back(-69);
-        utf8_bom.push_back(-65);
-        file_stream << utf8_bom;
+        m_had_file = true;
+        m_had_bom = m_save_as_utf8;
+        m_last_saved = m_ini_str;
+        return true;
     }
 
-    file_stream << ini_str;
-    return true;
+    DeleteFileW(temp_path.c_str());
+    return false;
 }
 
 void CIniHelper::UnEscapeString(wstring& str)

@@ -2,6 +2,7 @@
 #include "afxdialogex.h"
 #include "SpinEdit.h"
 #include "BaseDialog.h"
+#include "FluentTheme.h"
 
 // CWin11TaskbarSettingDlg 对话框
 
@@ -23,6 +24,7 @@ private:
     CSpinEdit m_window_offset_top_edit;
     CSpinEdit m_window_offset_left_edit;
     CSpinEdit m_widgets_width_edit;
+    CFluentDialogState m_fluent;       // Fluent 主题状态（高对比度时自动回退）
 
 protected:
     virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV 支持
@@ -36,4 +38,6 @@ public:
     virtual BOOL OnInitDialog();
     virtual void OnOK();
     afx_msg void OnBnClickedRestoreDefaultButton();
+    afx_msg HBRUSH OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor);
+    afx_msg void OnSettingChange(UINT uFlags, LPCTSTR lpszSection);
 };

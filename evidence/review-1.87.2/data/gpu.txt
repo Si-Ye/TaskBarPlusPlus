@@ -1,0 +1,8 @@
+legacy GPU 采集  关闭  不查询 GPU 负载和显存
+automatic GPU 采集  自动保护  仅插电直连时采集负载  ·  0%
+PASS active GPU GPU 采集  自动保护  仅插电直连时采集负载  ·  0%
+PASS drop and resume demand on collapse and simulated lock
+restart GPU 采集  自动保护  仅插电直连时采集负载  ·  7%
+PASS active GPU GPU 采集  自动保护  仅插电直连时采集负载  ·  7%
+disabled GPU 采集  关闭  不查询 GPU 负载和显存
+PASS explicit off, manual counters stay off, automatic configuration and restart

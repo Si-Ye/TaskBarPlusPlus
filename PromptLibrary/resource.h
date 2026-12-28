@@ -1,0 +1,46 @@
+#pragma once
+
+#define IDC_SEARCH 101
+#define IDC_NEW 102
+#define IDC_NAV 103
+#define IDC_LIST 104
+#define IDC_TITLE 105
+#define IDC_CATEGORY 106
+#define IDC_TAGS 107
+#define IDC_FAV 108
+#define IDC_TAB_EDIT 109
+#define IDC_TAB_PREVIEW 110
+#define IDC_EDITOR 111
+#define IDC_PREVIEW 112
+#define IDC_SAVE 113
+#define IDC_DELETE 114
+#define IDC_COPY 115
+#define IDC_EMPTY_HINT 116
+#define IDC_EMPTY_HINT2 117
+#define IDC_PIN_PANEL 118
+#define IDC_CLOSE_PANEL 119
+#define IDC_MORE 120
+#define IDC_ALL 121
+#define IDC_STARRED 122
+#define IDC_CATEGORIES 123
+#define IDC_TAG_FILTER 124
+#define IDC_BACK 125
+#define IDC_EDIT_PROMPT 126
+#define IDC_PASTE 127
+#define IDC_CLEAR_SEARCH 128
+#define IDC_VARS 129
+#define IDC_NEW_EMPTY 130
+#define IDC_REMOVE 131
+#define IDC_QUICK_COPY 132
+#define IDC_QUICK_FAV 133
+#define IDC_QUICK_PASTE 134
+
+#define IDM_SAVE 201
+#define IDM_SEARCH 202
+#define IDM_NEW 203
+#define IDM_IMPORT 204
+#define IDM_EXPORT 205
+#define IDM_BACKUP 206
+#define IDM_RESTORE 207
+#define IDM_CLIPBOARD_NEW 208
+#define IDM_COPY_RAW 209

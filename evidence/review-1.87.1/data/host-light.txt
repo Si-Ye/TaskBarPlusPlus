@@ -1,0 +1,30 @@
+Host SHA256 32c2ab652f30a2ae1223dcaf301bccc8345f251dcc649e51d32aac443e23f57a light
+PASS host running
+PASS no helper during basic monitoring
+PASS on-demand helper launched
+PASS 1000 ms subscription, helper writes over 4.2 s = 4
+PASS helper restart while settings open
+PASS unused helper released
+PASS close settings cycle 1
+PASS unused helper released
+PASS close settings cycle 2
+PASS unused helper released
+PASS close settings cycle 3
+PASS open metric selector
+PASS advanced metrics listed
+PASS visible selector button 1136
+PASS visible selector button 1137
+PASS visible selector button 1118
+PASS visible selector button 1
+PASS visible selector button 2
+PASS first metric selected
+PASS reorder down
+PASS reorder up
+PASS restore metric order
+PASS 6 stop/restart cycles, longest pause command 1 ms
+PASS tray host survives pause
+PASS paused config persisted
+PASS settings change persisted
+PASS advanced switch persisted
+PASS no helper with no subscriptions after restart
+PASS restart read persisted switch

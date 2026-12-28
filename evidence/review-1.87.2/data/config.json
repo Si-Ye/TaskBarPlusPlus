@@ -1,0 +1,52 @@
+{
+  "pass": 9,
+  "warn": 0,
+  "fail": 0,
+  "results": [
+    {
+      "Name": "load-config-forces-false",
+      "Status": "PASS",
+      "Expected": "LoadConfig sets m_general_data.check_update_when_start=false and never reads the key from INI"
+    },
+    {
+      "Name": "save-config-writes-false",
+      "Status": "PASS",
+      "Expected": "SaveConfig always writes check_update_when_start=false"
+    },
+    {
+      "Name": "check-update-message-only",
+      "Status": "PASS",
+      "Expected": "CheckUpdate(bool) returns before any update helper/flag/network call; only shows a policy message"
+    },
+    {
+      "Name": "check-update-in-thread-inert",
+      "Status": "PASS",
+      "Expected": "CheckUpdateInThread(bool) starts no thread/check and only shows a message"
+    },
+    {
+      "Name": "modules-config-contract",
+      "Status": "PASS",
+      "Expected": "LoadConfig, SaveConfig and CommonData agree on all module keys"
+    },
+    {
+      "Name": "residual-common-default-true",
+      "Status": "PASS",
+      "Expected": "CommonData.h default false ideally"
+    },
+    {
+      "Name": "residual-settings-checkbox",
+      "Status": "PASS",
+      "Expected": "Auto-update checkbox should be hidden/disabled in settings UI"
+    },
+    {
+      "Name": "config-file-modules-section",
+      "Status": "PASS",
+      "Expected": "modules section contains all expected settings"
+    },
+    {
+      "Name": "config-file-update-flag",
+      "Status": "PASS",
+      "Expected": "general.check_update_when_start=false"
+    }
+  ]
+}

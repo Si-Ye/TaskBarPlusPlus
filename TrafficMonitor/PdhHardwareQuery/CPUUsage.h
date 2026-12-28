@@ -27,6 +27,11 @@ public:
 
     int GetCpuUsage(bool use_cpu_time);
 
+    // 关闭底层的PDH查询并释放句柄；下次通过PDH获取利用率时会按需重建。
+    void ReleasePdhQuery();
+    // 底层PDH查询是否已创建。
+    bool IsPdhQueryInitialized() const;
+
 private:
     int GetCpuUsageByGetSystemTimes();
 

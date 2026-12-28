@@ -1,0 +1,3 @@
+PASS delivered CLI restored original verified backup into separate temporary library
+PASS full table comparison, integrity, foreign keys, unchanged original backup
+PASS temporary check library removed; live library never opened by this test

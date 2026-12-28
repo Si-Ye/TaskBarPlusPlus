@@ -5,6 +5,7 @@
 #include "TabDlg.h"
 #include "TaskbarColorDlg.h"
 #include "ComboBox2.h"
+#include "FluentTheme.h"
 
 // CTaskBarSettingsDlg 对话框
 
@@ -38,6 +39,7 @@ protected:
     CColorStatic m_trans_color_static;
     CColorStatic m_status_bar_color_static;
     CToolTipCtrl m_toolTip;
+    CFluentDialogState m_fluent;       // Fluent 主题状态（高对比度时自动回退）
     CComboBox2 m_unit_combo;
     CButton m_hide_unit_chk;
     CSpinEdit m_font_size_edit;
@@ -124,4 +126,6 @@ public:
     afx_msg void OnCbnSelchangeDisplayToShowTaskbarWndCombo();
     afx_msg void OnBnClickedUsageGraphFollowSystemCheck();
     afx_msg void OnEnChangeFontSizeEdit1();
+    afx_msg HBRUSH OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor);
+    afx_msg void OnSettingChange(UINT uFlags, LPCTSTR lpszSection);
 };

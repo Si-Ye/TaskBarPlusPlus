@@ -1,0 +1,28 @@
+Panel SHA256 7953553bd9ed81fa26dd91ab1835e13e16d2695ea3d98253317f794388be3461 dark
+PASS focus starts on search
+PASS list size
+PASS first result selected and visible
+PASS keyboard Down selects next
+PASS search full content
+PASS favorites
+PASS restore and import blocked with open editor
+PASS New focuses title
+PASS RichEdit keeps both bullets and expands date
+PASS editor focus
+PASS Tab to Save
+PASS Delete enabled after autosave
+PASS new row visible
+PASS Esc dismiss
+PASS tags and variables intact
+PASS restore after closing
+PASS GUI saves long multiline Unicode text exactly
+PASS delete choice applied
+PASS cancel preserves record
+PASS delete choice applied
+PASS delete persists
+PASS restart rereads deletion
+PASS continuous typing
+PASS recovered continuous typing: 17/18
+PASS recovery saved and cleared
+PASS per-library instance separation
+PASS suite

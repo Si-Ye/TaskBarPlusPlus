@@ -1,0 +1,41 @@
+host c509eb7f56f2814eb008015e384b1265ebe9a405eb71e27551ced6e37a06dc3c
+PASS isolated hotkeys free before test
+PASS first launch creates portable configuration
+PASS actual packaged template enabled, UTF-8 arrows preserved
+PASS no dedicated helper or panel on first idle launch
+PASS both hotkeys registered
+PASS hotkeys released on exit
+PASS normal default database location
+PASS hotkey registration cycle 1
+PASS WM_HOTKEY stable geometry [(144.98, (13, 13, 570, 515))]
+PASS panel belongs to test controller and private database
+PASS both registrations released on disable
+PASS disabled module ignores stale hotkey notification
+PASS hotkey registration cycle 2
+PASS WM_HOTKEY stable geometry [(45.09, (13, 13, 570, 515))]
+PASS panel belongs to test controller and private database
+PASS both registrations released on disable
+PASS disabled module ignores stale hotkey notification
+PASS hotkey registration cycle 3
+PASS WM_HOTKEY stable geometry [(68.46, (13, 13, 570, 515))]
+PASS panel belongs to test controller and private database
+PASS both registrations released on disable
+PASS disabled module ignores stale hotkey notification
+PASS hotkey registration cycle 4
+PASS WM_HOTKEY stable geometry [(52.54, (13, 13, 570, 515))]
+PASS panel belongs to test controller and private database
+PASS both registrations released on disable
+PASS disabled module ignores stale hotkey notification
+PASS hotkey registration cycle 5
+PASS WM_HOTKEY stable geometry [(67.89, (13, 13, 570, 515))]
+PASS panel belongs to test controller and private database
+PASS both registrations released on disable
+PASS disabled module ignores stale hotkey notification
+PASS hotkey registration cycle 6
+PASS WM_HOTKEY stable geometry [(50.71, (13, 13, 570, 515))]
+PASS panel belongs to test controller and private database
+PASS both registrations released on disable
+PASS disabled module ignores stale hotkey notification
+WM_HOTKEY to first visible HWND detection (ms, includes cloaked time) [144.98, 45.09, 68.46, 52.54, 67.89, 50.71]
+PASS controller remains alive
+PASS no retained hotkeys after all cycles

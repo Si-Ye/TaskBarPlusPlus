@@ -1,0 +1,35 @@
+host 32c2ab652f30a2ae1223dcaf301bccc8345f251dcc649e51d32aac443e23f57a
+PASS isolated hotkeys free before test
+PASS first launch creates portable configuration
+PASS actual packaged template enabled, UTF-8 arrows preserved
+PASS no dedicated helper or panel on first idle launch
+PASS both hotkeys registered
+PASS hotkeys released on exit
+PASS normal default database location
+PASS hotkey registration cycle 1
+PASS panel belongs to test controller and private database
+PASS both registrations released on disable
+PASS disabled module ignores stale hotkey notification
+PASS hotkey registration cycle 2
+PASS panel belongs to test controller and private database
+PASS both registrations released on disable
+PASS disabled module ignores stale hotkey notification
+PASS hotkey registration cycle 3
+PASS panel belongs to test controller and private database
+PASS both registrations released on disable
+PASS disabled module ignores stale hotkey notification
+PASS hotkey registration cycle 4
+PASS panel belongs to test controller and private database
+PASS both registrations released on disable
+PASS disabled module ignores stale hotkey notification
+PASS hotkey registration cycle 5
+PASS panel belongs to test controller and private database
+PASS both registrations released on disable
+PASS disabled module ignores stale hotkey notification
+PASS hotkey registration cycle 6
+PASS panel belongs to test controller and private database
+PASS both registrations released on disable
+PASS disabled module ignores stale hotkey notification
+WM_HOTKEY to visible window detection (ms, polls every 60 ms) [149, 80, 75, 71, 75, 80]
+PASS controller remains alive
+PASS no retained hotkeys after all cycles

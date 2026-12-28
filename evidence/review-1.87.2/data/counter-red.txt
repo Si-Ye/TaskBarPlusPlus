@@ -1,0 +1,11 @@
+[ RUN  ] GPU worker.RebuildOnFormatFailure
+  FAIL tests\sensors\gpu_worker_test.cpp:23: closes == 1  (actual 0 vs 1)
+  FAIL tests\sensors\gpu_worker_test.cpp:26: collects == before  (actual 6 vs 5)
+  FAIL tests\sensors\gpu_worker_test.cpp:29: after.valid
+  FAIL tests\sensors\gpu_worker_test.cpp:30: after.value == 12.25  (actual 0 vs 12.25)
+  FAIL tests\sensors\gpu_worker_test.cpp:31: opens == 2  (actual 1 vs 2)
+[ FAIL ] GPU worker.RebuildOnFormatFailure
+[ RUN  ] GPU worker.RecoverWithoutPowerEvent
+  FAIL tests\sensors\gpu_worker_test.cpp:42: !unknown.valid && unknown.reason=="display_retry"
+[ FAIL ] GPU worker.RecoverWithoutPowerEvent
+GPU worker: 2 tests, 2 failed, 6 checks failed

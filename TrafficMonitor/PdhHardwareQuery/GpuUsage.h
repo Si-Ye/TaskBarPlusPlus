@@ -1,16 +1,23 @@
 ﻿#pragma once
 #include "PdhQuery.h"
+#include "GpuPolicy.h"
 
-// GPU利用率监控类
+// GPU利用率监控类（首次读取时按需创建PDH查询；可通过Release()主动释放）
 class CPdhGPUUsage : public CPdhQuery
 {
 public:
     CPdhGPUUsage();
     ~CPdhGPUUsage();
 
-    // 获取GPU利用率（0-100）
-    // 返回值: true=成功, false=失败
-    // 注意：首次调用通常返回false（PDH需要预热），建议间隔200ms以上再次调用
-    bool GetGpuUsage(/*out*/ int& usage);
+    int Sample(tm_gpu::Subscription& subscription);
+    double LastLoad() const { return lastLoad; }
+    void Release() override;
 
+private:
+    uint32_t revision{};
+    unsigned failures{};
+    double lastLoad{};
+    uint64_t adapter{};
+    ULONGLONG readyAt{};
+    ULONGLONG retryAt{};
 };

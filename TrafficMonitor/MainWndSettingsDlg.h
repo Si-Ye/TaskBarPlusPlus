@@ -5,6 +5,7 @@
 #include "TabDlg.h"
 #include "MainWndColorDlg.h"
 #include "ComboBox2.h"
+#include "FluentTheme.h"
 
 // CMainWndSettingsDlg 对话框
 
@@ -31,6 +32,7 @@ protected:
     //控件变量
     CColorStatic m_color_static;
     CToolTipCtrl m_toolTip;
+    CFluentDialogState m_fluent;       // Fluent 主题状态（高对比度时自动回退）
     CComboBox2 m_unit_combo;
     CButton m_hide_unit_chk;
     CSpinEdit m_font_size_edit;
@@ -81,4 +83,6 @@ public:
     afx_msg void OnBnClickedAlowOutOfBorderCheck();
     afx_msg void OnBnClickedResotreSkinDefaultButton();
     afx_msg void OnEnChangeFontSizeEdit();
+    afx_msg HBRUSH OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor);
+    afx_msg void OnSettingChange(UINT uFlags, LPCTSTR lpszSection);
 };

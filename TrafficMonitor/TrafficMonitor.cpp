@@ -15,14 +15,102 @@
 #include "ForkConfig.h"
 #include "SkinManager.h"
 #include "SettingsHelper.h"
+#include "PluginIsolation.h"
 #ifndef DISABLE_WINDOWS_WEB_EXPERIENCE_DETECTOR
 #include "winrt/base.h"
 #endif
 #include <gdiplus.h>
+#include <shellapi.h>
+#include <cmath>
+#include <algorithm>
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
 #endif
+
+//TaskBarPlusPlus: 全局热键字符串解析（如 "Ctrl+Alt+P"）
+namespace
+{
+    std::wstring TrimHotkeyToken(const std::wstring& s)
+    {
+        size_t b = 0, e = s.size();
+        while (b < e && (s[b] == L' ' || s[b] == L'\t')) ++b;
+        while (e > b && (s[e - 1] == L' ' || s[e - 1] == L'\t')) --e;
+        return s.substr(b, e - b);
+    }
+
+    bool ParseHotkeyKeyToken(const std::wstring& token, UINT& vk)
+    {
+        if (token.size() == 1)
+        {
+            wchar_t c = token[0];
+            if (c >= L'a' && c <= L'z') c = static_cast<wchar_t>(c - L'a' + L'A');
+            if ((c >= L'A' && c <= L'Z') || (c >= L'0' && c <= L'9'))
+            {
+                vk = static_cast<UINT>(c);
+                return true;
+            }
+        }
+        if (token.size() >= 2 && (token[0] == L'F' || token[0] == L'f'))
+        {
+            int number = 0;
+            bool digits_ok = true;
+            for (size_t i = 1; i < token.size(); ++i)
+            {
+                if (token[i] < L'0' || token[i] > L'9') { digits_ok = false; break; }
+                number = number * 10 + static_cast<int>(token[i] - L'0');
+            }
+            if (digits_ok && number >= 1 && number <= 24)
+            {
+                vk = VK_F1 + static_cast<UINT>(number - 1);
+                return true;
+            }
+        }
+        struct KeyName { const wchar_t* name; UINT vk; };
+        static const KeyName names[] = {
+            { L"SPACE", VK_SPACE }, { L"TAB", VK_TAB }, { L"ENTER", VK_RETURN }, { L"ESC", VK_ESCAPE },
+            { L"ESCAPE", VK_ESCAPE }, { L"HOME", VK_HOME }, { L"END", VK_END }, { L"INSERT", VK_INSERT },
+            { L"DELETE", VK_DELETE }, { L"PAGEUP", VK_PRIOR }, { L"PAGEDOWN", VK_NEXT },
+            { L"UP", VK_UP }, { L"DOWN", VK_DOWN }, { L"LEFT", VK_LEFT }, { L"RIGHT", VK_RIGHT }
+        };
+        for (const auto& key : names)
+        {
+            if (_wcsicmp(token.c_str(), key.name) == 0) { vk = key.vk; return true; }
+        }
+        return false;
+    }
+
+    bool ParseHotkeyString(const std::wstring& text, UINT& mods, UINT& vk)
+    {
+        mods = MOD_NOREPEAT;
+        vk = 0;
+        bool have_key = false;
+        size_t start = 0;
+        while (start <= text.size())
+        {
+            const size_t pos = text.find(L'+', start);
+            const std::wstring token = TrimHotkeyToken(text.substr(start, pos == std::wstring::npos ? std::wstring::npos : pos - start));
+            start = (pos == std::wstring::npos) ? text.size() + 1 : pos + 1;
+            if (token.empty()) return false;
+            if (_wcsicmp(token.c_str(), L"CTRL") == 0 || _wcsicmp(token.c_str(), L"CONTROL") == 0)
+                mods |= MOD_CONTROL;
+            else if (_wcsicmp(token.c_str(), L"ALT") == 0)
+                mods |= MOD_ALT;
+            else if (_wcsicmp(token.c_str(), L"SHIFT") == 0)
+                mods |= MOD_SHIFT;
+            else if (_wcsicmp(token.c_str(), L"WIN") == 0 || _wcsicmp(token.c_str(), L"WINDOWS") == 0)
+                mods |= MOD_WIN;
+            else
+            {
+                UINT code = 0;
+                if (have_key || !ParseHotkeyKeyToken(token, code)) return false;
+                vk = code;
+                have_key = true;
+            }
+        }
+        return have_key && (mods & ~MOD_NOREPEAT) != 0;
+    }
+}
 
 
 // CTrafficMonitorApp
@@ -57,18 +145,17 @@ CTrafficMonitorApp::CTrafficMonitorApp()
     m_theme_color = CCommon::GetWindowsThemeColor();
 }
 
-void CTrafficMonitorApp::LoadLanguageConfig()
+void CTrafficMonitorApp::LoadLanguageConfig(CSettingsHelper& ini)
 {
-    CIniHelper ini{ m_config_path };
     m_general_data.language.fromConfigString(ini.GetString(_T("general"), _T("language"), L""));
 }
 
-void CTrafficMonitorApp::LoadConfig()
+void CTrafficMonitorApp::LoadConfig(CSettingsHelper& ini)
 {
-    CSettingsHelper ini;
 
     //常规设置
-    m_general_data.check_update_when_start = ini.GetBool(_T("general"), _T("check_update_when_start"), true);
+    // TaskBarPlusPlus: the inherited updater pointed to the old fork's releases. It is disabled so this product never upgrades into another build.
+    m_general_data.check_update_when_start = false;
     //m_general_data.allow_skin_cover_font = ini.GetBool(_T("general"), _T("allow_skin_cover_font"), true);
     //m_general_data.allow_skin_cover_text = ini.GetBool(_T("general"), _T("allow_skin_cover_text"), true);
     m_general_data.show_all_interface = ini.GetBool(L"general", L"show_all_interface", false);
@@ -248,6 +335,16 @@ void CTrafficMonitorApp::LoadConfig()
     m_taskbar_data.avoid_overlap_with_widgets = ini.GetBool(_T("task_bar"), _T("avoid_overlap_with_widgets"), false);
     m_taskbar_data.taskbar_left_space_win11 = ini.GetInt(L"task_bar", L"taskbar_left_space_win11", 160);
     m_taskbar_data.taskbar_right_space_win11 = ini.GetInt(L"task_bar", L"taskbar_right_space_win11", 280);
+    m_taskbar_data.taskbar_layout_engine = IsWindows11Taskbar() ||
+        ini.GetBool(L"task_bar", L"taskbar_layout_engine", true);
+    m_taskbar_data.taskbar_compress_spacing = ini.GetBool(L"task_bar", L"taskbar_compress_spacing", true);
+    m_taskbar_data.taskbar_max_rows = ini.GetInt(L"task_bar", L"taskbar_max_rows", 2);
+    m_taskbar_data.taskbar_min_items = ini.GetInt(L"task_bar", L"taskbar_min_items", 2);
+    m_taskbar_data.taskbar_show_stable_ticks = ini.GetInt(L"task_bar", L"taskbar_show_stable_ticks", 3);
+    m_taskbar_data.taskbar_probe_ttl_ms = ini.GetInt(L"task_bar", L"taskbar_probe_ttl_ms", 5000);
+    m_taskbar_data.taskbar_probe_max_stale_ms = ini.GetInt(L"task_bar", L"taskbar_probe_max_stale_ms", 30000);
+    m_taskbar_data.taskbar_retry_base_ms = ini.GetInt(L"task_bar", L"taskbar_retry_base_ms", 1000);
+    m_taskbar_data.taskbar_retry_max_ms = ini.GetInt(L"task_bar", L"taskbar_retry_max_ms", 30000);
 
     if (m_win_version.IsWindows10OrLater())     //只有Win10才支持自动适应系统深色/浅色主题
         m_taskbar_data.auto_adapt_light_theme = ini.GetBool(L"task_bar", L"auto_adapt_light_theme", false);
@@ -291,6 +388,23 @@ void CTrafficMonitorApp::LoadConfig()
     m_last_light_mode = ini.GetBool(L"other", L"last_light_mode", CWindowsSettingHelper::IsWindows10LightTheme());
     m_show_mouse_panetrate_tip = ini.GetBool(L"other", L"show_mouse_panetrate_tip", true);
     m_show_dot_net_notinstalled_tip = ini.GetBool(L"other", L"show_dot_net_notinstalled_tip", true);
+
+    //TaskBarPlusPlus: 模块开关（默认：监控开启，提示词库与高级传感器关闭）
+    m_module_data.monitor_enabled = ini.GetBool(L"modules", L"monitor_enabled", true);
+    m_module_data.prompt_library_enabled = ini.GetBool(L"modules", L"prompt_library_enabled", false);
+    m_module_data.advanced_sensors_enabled = ini.GetBool(L"modules", L"advanced_sensors_enabled", false);
+    m_module_data.gpu_counters_enabled = ini.GetBool(L"modules", L"gpu_counters_enabled", false);
+    // Old explicit opt-outs stay off. New installs opt in to the protected
+    // load-only path through default_config.ini. A conflict never grants All.
+    m_module_data.gpu_auto_enabled = ini.GetBool(L"modules", L"gpu_auto_enabled", false);
+    if (m_module_data.gpu_auto_enabled) m_module_data.gpu_counters_enabled = false;
+    m_module_data.hwinfo_shared_enabled = ini.GetBool(L"modules", L"hwinfo_shared_enabled", false);
+    m_module_data.click_opens_prompts = ini.GetBool(L"modules", L"click_opens_prompts", false);
+    m_module_data.portable_prompts = ini.GetBool(L"modules", L"portable_prompts", false);
+    m_taskbar_data.usage_alert = std::clamp(ini.GetInt(L"task_bar", L"usage_alert", 0), 0, 100);
+    m_taskbar_data.temperature_alert = std::clamp(ini.GetInt(L"task_bar", L"temperature_alert", 0), 0, 150);
+    if (!m_module_data.monitor_enabled) m_general_data.show_notify_icon = true;
+    m_module_data.prompt_library_hotkey = ini.GetString(L"modules", L"prompt_library_hotkey", L"Ctrl+Alt+P");
 }
 
 void CTrafficMonitorApp::SaveConfig()
@@ -298,7 +412,7 @@ void CTrafficMonitorApp::SaveConfig()
     CSettingsHelper ini;
 
     //常规设置
-    ini.WriteBool(_T("general"), _T("check_update_when_start"), m_general_data.check_update_when_start);
+    ini.WriteBool(_T("general"), _T("check_update_when_start"), false);
     //ini.WriteBool(_T("general"), _T("allow_skin_cover_font"), m_general_data.allow_skin_cover_font);
     //ini.WriteBool(_T("general"), _T("allow_skin_cover_text"), m_general_data.allow_skin_cover_text);
     ini.WriteString(_T("general"), _T("language"), m_general_data.language.toConfigString());
@@ -413,6 +527,15 @@ void CTrafficMonitorApp::SaveConfig()
     ini.WriteBool(L"task_bar", L"avoid_overlap_with_widgets", m_taskbar_data.avoid_overlap_with_widgets);
     ini.WriteInt(L"task_bar", L"taskbar_left_space_win11", m_taskbar_data.taskbar_left_space_win11);
     ini.WriteInt(L"task_bar", L"taskbar_right_space_win11", m_taskbar_data.taskbar_right_space_win11);
+    ini.WriteBool(L"task_bar", L"taskbar_layout_engine", m_taskbar_data.taskbar_layout_engine);
+    ini.WriteBool(L"task_bar", L"taskbar_compress_spacing", m_taskbar_data.taskbar_compress_spacing);
+    ini.WriteInt(L"task_bar", L"taskbar_max_rows", m_taskbar_data.taskbar_max_rows);
+    ini.WriteInt(L"task_bar", L"taskbar_min_items", m_taskbar_data.taskbar_min_items);
+    ini.WriteInt(L"task_bar", L"taskbar_show_stable_ticks", m_taskbar_data.taskbar_show_stable_ticks);
+    ini.WriteInt(L"task_bar", L"taskbar_probe_ttl_ms", m_taskbar_data.taskbar_probe_ttl_ms);
+    ini.WriteInt(L"task_bar", L"taskbar_probe_max_stale_ms", m_taskbar_data.taskbar_probe_max_stale_ms);
+    ini.WriteInt(L"task_bar", L"taskbar_retry_base_ms", m_taskbar_data.taskbar_retry_base_ms);
+    ini.WriteInt(L"task_bar", L"taskbar_retry_max_ms", m_taskbar_data.taskbar_retry_max_ms);
 
     ini.WriteBool(L"task_bar", L"auto_adapt_light_theme", m_taskbar_data.auto_adapt_light_theme);
     ini.WriteInt(L"task_bar", L"dark_default_style", m_taskbar_data.dark_default_style);
@@ -448,6 +571,20 @@ void CTrafficMonitorApp::SaveConfig()
 
     ini.WriteString(L"config", L"plugin_disabled", m_cfg_data.plugin_disabled.ToString());
 
+    //TaskBarPlusPlus: 模块开关
+    ini.WriteBool(L"modules", L"monitor_enabled", m_module_data.monitor_enabled);
+    ini.WriteBool(L"modules", L"prompt_library_enabled", m_module_data.prompt_library_enabled);
+    ini.WriteBool(L"modules", L"advanced_sensors_enabled", m_module_data.advanced_sensors_enabled);
+    ini.WriteBool(L"modules", L"gpu_counters_enabled", m_module_data.gpu_counters_enabled);
+    ini.WriteBool(L"modules", L"gpu_auto_enabled", m_module_data.gpu_auto_enabled);
+    ini.WriteBool(L"modules", L"hwinfo_shared_enabled", m_module_data.hwinfo_shared_enabled);
+    ini.WriteBool(L"modules", L"click_opens_prompts", m_module_data.click_opens_prompts);
+    ini.WriteBool(L"modules", L"portable_prompts", m_module_data.portable_prompts);
+    ini.WriteString(L"modules", L"trusted_inprocess_plugins", m_module_data.trusted_inprocess_plugins);
+    ini.WriteInt(L"task_bar", L"usage_alert", m_taskbar_data.usage_alert);
+    ini.WriteInt(L"task_bar", L"temperature_alert", m_taskbar_data.temperature_alert);
+    ini.WriteString(L"modules", L"prompt_library_hotkey", m_module_data.prompt_library_hotkey);
+
     ini.WriteString(L"app", L"version", VERSION);
 
     //检查是否保存成功
@@ -464,13 +601,420 @@ void CTrafficMonitorApp::SaveConfig()
     }
 }
 
-void CTrafficMonitorApp::LoadPluginDisabledSettings()
+std::wstring CTrafficMonitorApp::GetPromptLibraryExePath() const
 {
-    CIniHelper ini{ m_config_path };
-    m_cfg_data.plugin_disabled.FromString(ini.GetString(L"config", L"plugin_disabled", L""));
+    std::wstring dir = m_module_dir;
+    if (!dir.empty() && dir.back() != L'\\' && dir.back() != L'/')
+        dir.push_back(L'\\');
+    return dir + L"PromptLibrary.exe";
 }
 
-void CTrafficMonitorApp::LoadGlobalConfig()
+void CTrafficMonitorApp::UnregisterPromptLibraryHotkey()
+{
+    CWnd* host = (m_pMainWnd && ::IsWindow(m_pMainWnd->GetSafeHwnd())) ? m_pMainWnd : nullptr;
+    if (m_prompt_hotkey_registered && host != nullptr)
+        ::UnregisterHotKey(host->GetSafeHwnd(), HOTKEY_ID_PROMPT_LIBRARY);
+    m_prompt_hotkey_registered = false;
+    if (m_capture_hotkey_registered && host)
+        ::UnregisterHotKey(host->GetSafeHwnd(), HOTKEY_ID_PROMPT_CAPTURE);
+    m_capture_hotkey_registered = false;
+    if (m_focus_hook) ::UnhookWinEvent(m_focus_hook);
+    m_focus_hook = nullptr;
+    m_prompt_target = nullptr;
+    m_prompt_target_pid = 0;
+}
+
+void CTrafficMonitorApp::RememberPromptTarget(bool reset)
+{
+    HWND window = ::GetForegroundWindow();
+    if (reset || window == ::GetDesktopWindow() || window == ::GetShellWindow())
+    {
+        m_prompt_target = nullptr;
+        m_prompt_target_pid = 0;
+    }
+    if (!window || !::IsWindowVisible(window) || window == ::GetShellWindow() || window == ::GetDesktopWindow()) return;
+    DWORD pid = 0;
+    ::GetWindowThreadProcessId(window, &pid);
+    if (!pid || pid == GetCurrentProcessId()) return;
+    wchar_t cls[128]{};
+    ::GetClassNameW(window, cls, _countof(cls));
+    for (auto ignore : {L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"TBPPPromptLibraryWnd",
+                        L"Progman", L"WorkerW", L"#32768", L"NotifyIconOverflowWindow", L"TopLevelWindowForOverflowXamlIsland"})
+        if (!_wcsicmp(cls, ignore)) return;
+    m_prompt_target = window;
+    m_prompt_target_pid = pid;
+}
+
+static void CALLBACK OnPromptForeground(HWINEVENTHOOK, DWORD, HWND, LONG, LONG, DWORD, DWORD)
+{
+    if (theApp.m_module_data.prompt_library_enabled)
+        theApp.RememberPromptTarget();
+}
+
+bool CTrafficMonitorApp::RegisterPromptLibraryHotkey(bool notify_on_failure)
+{
+    UnregisterPromptLibraryHotkey();
+    CWnd* host = (m_pMainWnd && ::IsWindow(m_pMainWnd->GetSafeHwnd())) ? m_pMainWnd : AfxGetMainWnd();
+    if (host == nullptr || !::IsWindow(host->GetSafeHwnd()))
+        return false;
+    UINT mods = 0, vk = 0;
+    const bool parsed = ParseHotkeyString(m_module_data.prompt_library_hotkey, mods, vk);
+    bool ok = false;
+    if (parsed)
+        ok = ::RegisterHotKey(host->GetSafeHwnd(), HOTKEY_ID_PROMPT_LIBRARY, mods, vk) != FALSE;
+    m_prompt_hotkey_registered = ok;
+    if (!ok && notify_on_failure)
+    {
+        auto* dlg = dynamic_cast<CTrafficMonitorDlg*>(m_pMainWnd);
+        if (dlg != nullptr)
+        {
+            if (!parsed)
+                dlg->ShowNotifyTip(L"提示词库", L"全局热键格式无效（示例：Ctrl+Alt+P）。仍可通过菜单打开提示词库，请检查配置项 prompt_library_hotkey。");
+            else if (::GetLastError() == ERROR_HOTKEY_ALREADY_REGISTERED)
+                dlg->ShowNotifyTip(L"提示词库", L"全局热键已被其他程序占用，已保留菜单入口；可在菜单“提示词库热键”中更换。");
+            else
+                dlg->ShowNotifyTip(L"提示词库", L"全局热键注册失败，已保留菜单入口；可在菜单“提示词库热键”中更换。");
+        }
+    }
+    m_capture_hotkey_registered = ::RegisterHotKey(host->GetSafeHwnd(), HOTKEY_ID_PROMPT_CAPTURE,
+        MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, 'P') != FALSE;
+    m_focus_hook = ::SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr,
+        OnPromptForeground, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+    RememberPromptTarget();
+    return ok;
+}
+
+void CTrafficMonitorApp::ClosePromptLibraryPanel()
+{
+    HWND hwnd = nullptr;
+    while ((hwnd = ::FindWindowExW(nullptr, hwnd, L"TBPPPromptLibraryWnd", nullptr)) != nullptr)
+        if (m_pMainWnd && ::GetPropW(hwnd, L"TBPP.Controller") == m_pMainWnd->GetSafeHwnd())
+            ::PostMessageW(hwnd, WM_CLOSE, 0, 0);
+}
+
+void CTrafficMonitorApp::OpenPromptLibrary(bool quick_capture, bool create)
+{
+    RememberPromptTarget();
+    const std::wstring path = GetPromptLibraryExePath();
+    auto notify = [this](const wchar_t* msg) {
+        auto* dlg = dynamic_cast<CTrafficMonitorDlg*>(m_pMainWnd);
+        if (dlg != nullptr)
+            dlg->ShowNotifyTip(L"提示词库", msg);
+    };
+    if (::GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES)
+    {
+        notify(L"未找到同目录的 PromptLibrary.exe，请重新构建或把它放在 TrafficMonitor.exe 旁边。");
+        return;
+    }
+    const size_t slash = path.find_last_of(L"\\/");
+    const std::wstring dir = (slash == std::wstring::npos) ? std::wstring() : path.substr(0, slash);
+    std::wstring args = quick_capture ? L"--quick-capture" : (create ? L"--new" : L"");
+    if (m_pMainWnd)
+        args += L" --controller " + std::to_wstring(reinterpret_cast<UINT_PTR>(m_pMainWnd->GetSafeHwnd()));
+    if (m_module_data.portable_prompts)
+        args += L" --db \"" + m_config_dir + L"prompts.sqlite3\"";
+    DWORD current = 0;
+    if (m_prompt_target && ::GetWindowThreadProcessId(m_prompt_target, &current) && current == m_prompt_target_pid)
+    {
+        args += L" --target " + std::to_wstring(reinterpret_cast<UINT_PTR>(m_prompt_target)) + L" " + std::to_wstring(current);
+    }
+    SHELLEXECUTEINFOW launch{sizeof(launch)};
+    launch.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI;
+    launch.hwnd = m_pMainWnd ? m_pMainWnd->GetSafeHwnd() : nullptr;
+    launch.lpFile = path.c_str();
+    launch.lpDirectory = dir.c_str();
+    launch.lpParameters = args.c_str();
+    launch.nShow = SW_SHOWNORMAL;
+    bool started = ::ShellExecuteExW(&launch) != FALSE;
+    if (launch.hProcess)
+    {
+        DWORD pid = GetProcessId(launch.hProcess);
+        if (pid) ::AllowSetForegroundWindow(pid);
+        CloseHandle(launch.hProcess);
+    }
+    if (!m_module_data.prompt_library_enabled) { m_prompt_target = nullptr; m_prompt_target_pid = 0; }
+    if (!started)
+        notify(L"无法启动 PromptLibrary.exe，请检查文件是否完整以及是否被安全软件拦截。");
+}
+
+void CTrafficMonitorApp::ApplyPromptLibraryEnabled(bool enable, bool notify)
+{
+    m_module_data.prompt_library_enabled = enable;
+    if (enable)
+    {
+        RegisterPromptLibraryHotkey(notify);
+    }
+    else
+    {
+        UnregisterPromptLibraryHotkey();
+        ClosePromptLibraryPanel();
+    }
+}
+
+void CTrafficMonitorApp::ApplyAdvancedSensorsEnabled()
+{
+    RefreshSensorDemand();
+    SyncModuleMenuChecks();
+}
+
+std::wstring CTrafficMonitorApp::GetSensorsHelperPath() const
+{
+    return m_module_dir + L"TrafficMonitorSensors.exe";
+}
+
+void CTrafficMonitorApp::StartAdvancedSensors(const std::vector<std::string>& metrics, bool share)
+{
+    const auto path = GetSensorsHelperPath();
+    auto client = std::make_unique<tm_sensors::SensorWorkerClient>();
+    client->SetIdleTimeoutMs(60000);
+    client->SetAllowedQueries(metrics);
+    client->SetHwinfoSharedMemoryEnabled(share);
+    // A launch failure enters the existing bounded backoff. Never mutate
+    // user settings or fall back to querying the provider inside the host.
+    client->Start(path);
+    m_using_hwinfo = share;
+    m_sensor_client = std::move(client);
+}
+
+void CTrafficMonitorApp::StopAdvancedSensors()
+{
+    if (m_pMainWnd && ::IsWindow(m_pMainWnd->GetSafeHwnd()))
+        m_pMainWnd->KillTimer(SENSOR_TIMER);
+    m_sensor_client.reset();
+    m_sensor_values.clear();
+    m_requested_metrics.clear();
+    m_last_sample_at = m_next_sample_due = 0;
+    m_requested_snapshot = 0;
+    m_gpu_snapshot = {};
+    m_sensor_interval = 0;
+}
+
+void CTrafficMonitorApp::SetSensorInspector(bool open)
+{
+    if (open == m_sensor_inspector) return;
+    m_sensor_inspector = open;
+    RefreshSensorDemand();
+}
+
+void CTrafficMonitorApp::RefreshSensorDemand()
+{
+    if (!m_pMainWnd || !::IsWindow(m_pMainWnd->GetSafeHwnd())) return;
+    const auto* controller = CTrafficMonitorDlg::Instance();
+    if (!controller || !controller->PresentationActive())
+    {
+        m_gpu.Select(tm_gpu::Mode::Idle);
+        StopAdvancedSensors();
+        return;
+    }
+    const unsigned visible = controller->VisibleTaskbarItems();
+    m_gpu.Select(controller->GpuDemand());
+    const auto gpu = m_gpu.Get();
+    std::vector<std::string> needed;
+    if (gpu.mode == tm_gpu::Mode::All)
+        needed.emplace_back("gpu.load_percent");
+    else if (gpu.mode == tm_gpu::Mode::Automatic && gpu.value != tm_gpu::Protected && gpu.value != tm_gpu::Battery)
+    {
+        SYSTEM_POWER_STATUS power{};
+        const bool available = GetSystemPowerStatus(&power) != FALSE;
+        // A failed power read grants no counter access. The worker can
+        // re-check the metadata later without needing a new shell event.
+        if (tm_gpu::PowerBlock(available, power.ACLineStatus, power.SystemStatusFlag) == tm_gpu::Battery)
+            m_gpu.Publish(gpu, tm_gpu::Battery);
+        else
+            needed.emplace_back("gpu.active_load_percent");
+    }
+    bool share = false;
+    if (m_module_data.advanced_sensors_enabled)
+    {
+        for (const auto& field : SensorFields)
+        {
+            const bool selected = m_module_data.monitor_enabled && m_cfg_data.m_show_task_bar_wnd &&
+                                  (visible & (1u << field.item)) != 0;
+            if (!selected && !m_sensor_inspector) continue;
+            if (field.unit == ReadingUnit::Memory && !m_module_data.gpu_counters_enabled) continue;
+            if ((field.unit == ReadingUnit::Power || field.unit == ReadingUnit::Temperature) &&
+                field.item != TDI_ACPI_ZONE)
+            {
+                if (!m_module_data.hwinfo_shared_enabled) continue;
+                share = true;
+            }
+            needed.emplace_back(field.metric);
+        }
+    }
+    // Discard in-flight reads and close the old process when its permissions
+    // shrink, or when a display/power event invalidates the original route.
+    if (m_sensor_client && (m_requested_metrics != needed || m_using_hwinfo != share ||
+                            m_gpu_snapshot.revision != gpu.revision))
+        StopAdvancedSensors();
+    if (needed.empty()) return;
+    const unsigned interval = max(200, m_general_data.monitor_time_span);
+    if (!m_sensor_client)
+    {
+        StartAdvancedSensors(needed, share);
+        m_requested_metrics = std::move(needed);
+    }
+    else if (m_sensor_interval == interval) return;
+    m_sensor_interval = interval;
+    m_next_sample_due = 0;
+    PollAdvancedSensors();
+}
+
+void CTrafficMonitorApp::PollAdvancedSensors()
+{
+    if (!m_sensor_client || !m_pMainWnd) return;
+    const auto now = GetTickCount64();
+    tm_sensors::SensorResponse response;
+    while (m_sensor_client->Poll(response))
+    {
+        if (response.id != m_requested_snapshot) continue;
+        m_sensor_values.clear();
+        for (const auto& v : response.results)
+            m_sensor_values[v.metric] = v;
+        m_last_sample_at = now;
+        const bool automatic = m_gpu_snapshot.mode == tm_gpu::Mode::Automatic;
+        const char* metric = automatic ? "gpu.active_load_percent" : "gpu.load_percent";
+        bool park = false;
+        if (m_gpu_snapshot.mode != tm_gpu::Mode::Idle &&
+            std::find(m_requested_metrics.begin(), m_requested_metrics.end(), metric) != m_requested_metrics.end())
+        {
+            int reading = tm_gpu::Unavailable;
+            if (const auto found = m_sensor_values.find(metric); response.ok && found != m_sensor_values.end())
+            {
+                const auto& value = found->second;
+                if (value.valid && value.status == "ok" && value.unit == "%" &&
+                    std::isfinite(value.value) && value.value >= 0 && value.value <= 100)
+                    reading = static_cast<int>(value.value + .5);
+                else if (automatic && value.reason == "display_unconfirmed") reading = tm_gpu::Protected;
+                else if (automatic && value.reason == "power_saving") reading = tm_gpu::Battery;
+                else if (automatic && value.reason == "display_retry") reading = tm_gpu::Retry;
+                else if (value.reason == "warming") reading = tm_gpu::Warming;
+            }
+            const bool published = m_gpu.Publish(m_gpu_snapshot, reading);
+            park = published && (reading == tm_gpu::Protected || reading == tm_gpu::Battery);
+            if (published && reading == tm_gpu::Retry && m_requested_metrics.size() == 1)
+                m_next_sample_due = (std::max)(m_next_sample_due, now + 5000ULL);
+            m_pMainWnd->Invalidate(FALSE);
+        }
+        if (auto* dlg = CTrafficMonitorDlg::Instance())
+            if (auto* bar = dlg->GetTaskbarWindow()) bar->Invalidate(FALSE);
+        if (park)
+        {
+            // No dedicated worker or retry timer when protection is active.
+            // Power, route and visibility events establish fresh demand.
+            RefreshSensorDemand();
+            return;
+        }
+    }
+
+    const auto interval = static_cast<ULONGLONG>(max(200, m_general_data.monitor_time_span));
+    if (now >= m_next_sample_due && !m_sensor_client->PendingCount())
+    {
+        m_gpu_snapshot = m_gpu.Get();
+        m_requested_snapshot = m_sensor_client->Request(m_requested_metrics, 3000);
+        m_next_sample_due = now + interval;
+        if (!m_requested_snapshot)
+        {
+            m_sensor_values.clear();
+            if (m_gpu_snapshot.mode != tm_gpu::Mode::Idle &&
+                m_gpu_snapshot.value != tm_gpu::Protected && m_gpu_snapshot.value != tm_gpu::Battery)
+                m_gpu.Publish(m_gpu_snapshot, tm_gpu::Unavailable);
+        }
+    }
+    // Only check soon when a response is actually outstanding. When idle, this
+    // timer sleeps until the next configured sample, independently of layout.
+    UINT delay = static_cast<UINT>(m_next_sample_due > now ? m_next_sample_due - now : 100);
+    if (m_sensor_client->PendingCount()) delay = min(delay, 150U);
+    m_pMainWnd->SetTimer(SENSOR_TIMER, max(50U, delay), nullptr);
+}
+
+double CTrafficMonitorApp::SensorNumber(const SensorField& field) const
+{
+    auto it = m_sensor_values.find(field.metric);
+    if (it == m_sensor_values.end() || !it->second.valid || !std::isfinite(it->second.value) ||
+        GetTickCount64() - m_last_sample_at > static_cast<ULONGLONG>(max(5000, m_general_data.monitor_time_span * 3)))
+        return -1;
+    return it->second.value;
+}
+
+CString CTrafficMonitorApp::SensorText(const SensorField& field) const
+{
+    double reading = SensorNumber(field);
+    if (reading < 0) return L"—";
+    CString text;
+    switch (field.unit)
+    {
+    case ReadingUnit::Memory: text.Format(L"%.1f GiB", reading / 1024); break;
+    case ReadingUnit::Temperature: text.Format(L"%.0f °C", reading); break;
+    case ReadingUnit::Power: text.Format(L"%.1f W", reading); break;
+    case ReadingUnit::Throughput:
+        text = CCommon::DataSizeToString(static_cast<unsigned long long>(reading), true) + L"/s";
+        break;
+    }
+    return text;
+}
+
+CString CTrafficMonitorApp::GpuState(bool compact) const
+{
+    const auto sample = m_gpu.Get();
+    const LANGID language = GetLanguageId();
+    const bool zh = PRIMARYLANGID(language ? language : ::GetUserDefaultUILanguage()) == LANG_CHINESE;
+    if (m_module_data.GpuMode() == tm_gpu::Mode::Idle)
+        return compact ? (zh ? L"关闭" : L"Off") : L"已关闭，可在传感器中选择自动保护";
+    if (!m_module_data.monitor_enabled || sample.mode == tm_gpu::Mode::Idle)
+        return compact ? (zh ? L"暂停" : L"Idle") : L"未显示负载或监控已暂停";
+    switch (sample.value)
+    {
+    case tm_gpu::Battery:
+        return compact ? (zh ? L"省电" : L"Eco") : L"电池或节能模式，已暂停";
+    case tm_gpu::Protected:
+        return compact ? (zh ? L"保护" : L"Safe") : L"未确认唯一显卡正直连屏幕，已暂停";
+    case tm_gpu::Warming:
+        return compact ? (zh ? L"等待" : L"…") : L"等待下一次采样";
+    case tm_gpu::Retry:
+        return compact ? (zh ? L"重试" : L"Wait") : L"正在重新确认显示和供电状态";
+    case tm_gpu::Unavailable:
+        return compact ? (zh ? L"无值" : L"N/A") : L"系统计数器暂无有效读数";
+    default:
+        CString text;
+        text.Format(L"%d%%", static_cast<int>(sample.value));
+        return text;
+    }
+}
+
+CString CTrafficMonitorApp::SensorState(const SensorField& field) const
+{
+    if (!m_module_data.advanced_sensors_enabled) return L"高级采集已关闭";
+    if (field.unit == ReadingUnit::Memory && !m_module_data.gpu_counters_enabled)
+        return m_module_data.gpu_auto_enabled ? L"仅采集负载" : L"显卡计数器已关闭";
+    if ((field.unit == ReadingUnit::Power || field.unit == ReadingUnit::Temperature) &&
+        field.item != TDI_ACPI_ZONE && !m_module_data.hwinfo_shared_enabled)
+        return L"未启用共享传感器";
+    auto it = m_sensor_values.find(field.metric);
+    if (it == m_sensor_values.end())
+        return m_sensor_client && m_sensor_client->IsRunning() ? L"等待读数" : L"未采集";
+    if (it->second.status == "stale" || (it->second.valid && SensorNumber(field) < 0))
+        return L"读数已过期";
+    if (it->second.valid) return SensorText(field);
+    if (it->second.provider == "hwinfo-shared-memory") return L"未收到共享读数";
+    return L"不可用";
+}
+
+void CTrafficMonitorApp::ShowAdvancedSensorsStatus()
+{
+    if (auto* dlg = CTrafficMonitorDlg::Instance())
+        dlg->ShowNativeSettings(1);
+}
+
+void CTrafficMonitorApp::LoadPluginDisabledSettings(CSettingsHelper& ini)
+{
+    m_cfg_data.plugin_disabled.FromString(ini.GetString(L"config", L"plugin_disabled", L""));
+    m_module_data.trusted_inprocess_plugins = ini.GetString(L"modules", L"trusted_inprocess_plugins", L"");
+    std::vector<std::wstring> trusted;
+    CCommon::StringSplit(m_module_data.trusted_inprocess_plugins, L'|', trusted);
+    m_plugins.SetTrustedInProcessPlugins(trusted);
+}
+
+bool CTrafficMonitorApp::LoadGlobalConfig()
 {
     bool portable_mode_default{ false };
     wstring global_cfg_path{ m_module_dir + L"global_cfg.ini" };
@@ -480,10 +1024,16 @@ void CTrafficMonitorApp::LoadGlobalConfig()
     }
 
     CIniHelper ini{ global_cfg_path };
+    if (ini.ReadFailed()) return false;
     m_general_data.portable_mode = ini.GetBool(L"config", L"portable_mode", portable_mode_default);
 
-    //执行一次保存操作，以检查当前目录是否有写入权限
-    m_module_dir_writable = ini.Save();
+    // A no-op save is not a write-access test. Check the directory itself
+    // without rewriting global_cfg.ini or creating an empty file at startup.
+    const HANDLE directory = ::CreateFileW((m_module_dir + L".").c_str(), FILE_ADD_FILE,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+        FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+    m_module_dir_writable = directory != INVALID_HANDLE_VALUE;
+    if (m_module_dir_writable) ::CloseHandle(directory);
 
     if (m_module_dir.find(CCommon::GetTemplateDir()) != wstring::npos)      //如果当前路径是在Temp目录下，则强制将数据保存到Appdata
     {
@@ -494,6 +1044,7 @@ void CTrafficMonitorApp::LoadGlobalConfig()
     {
         m_general_data.portable_mode = false;
     }
+    return true;
 }
 
 void CTrafficMonitorApp::SaveGlobalConfig()
@@ -538,6 +1089,10 @@ void CTrafficMonitorApp::DPIFromWindow(CWnd* pWnd)
 
 void CTrafficMonitorApp::CheckUpdate(bool message)
 {
+    // TaskBarPlusPlus: inherited auto-update is disabled (old fork releases must never be offered/installed).
+    if (message)
+        AfxMessageBox(L"此构建（TaskBarPlusPlus）不包含自动更新，也不会下载或安装其它项目的版本。", MB_OK | MB_ICONINFORMATION);
+    return;
     if (m_checking_update)      //如果还在检查更新，则直接返回
         return;
     CFlagLocker update_locker(m_checking_update);
@@ -610,7 +1165,9 @@ void CTrafficMonitorApp::CheckUpdate(bool message)
 
 void CTrafficMonitorApp::CheckUpdateInThread(bool message)
 {
-    AfxBeginThread(CheckUpdateThreadFunc, (LPVOID)message);
+    // TaskBarPlusPlus: never start the inherited update thread; manual check only explains the policy.
+    if (message)
+        AfxMessageBox(L"此构建（TaskBarPlusPlus）不包含自动更新，也不会下载或安装其它项目的版本。请从项目仓库手动获取新版本。", MB_OK | MB_ICONINFORMATION);
 }
 
 UINT CTrafficMonitorApp::CheckUpdateThreadFunc(LPVOID lpParam)
@@ -684,9 +1241,9 @@ bool CTrafficMonitorApp::GetAutoRun(wstring* auto_run_path, bool task_scheduler)
                 //保存路径
                 *auto_run_path = buff;
                 //去掉前后的引号
-                if (auto_run_path->front() == L'\"')
+                if (!auto_run_path->empty() && auto_run_path->front() == L'\"')
                     *auto_run_path = auto_run_path->substr(1);
-                if (auto_run_path->back() = L'\"')
+                if (!auto_run_path->empty() && auto_run_path->back() == L'\"')
                     auto_run_path->pop_back();
             }
             return (m_module_path_reg == buff); //如果“TrafficMonitor”的值是当前程序的路径，就返回true，否则返回false
@@ -872,9 +1429,66 @@ void CTrafficMonitorApp::InitMenuResourse()
     addIconsForTaksbarWindowMenu(m_taskbar_menu);
     addIconsForTaksbarWindowMenu(m_taskbar_menu_plugin);
 
-#ifdef _DEBUG
-    m_main_menu.GetSubMenu(0)->AppendMenu(MF_BYCOMMAND, ID_CMD_TEST, _T("Test Command"));
-#endif
+    // Keep the connection submenu at index zero and the plugin menu last.
+    auto addCommands = [](CMenu& menu)
+    {
+        CMenu* root = menu.GetSubMenu(0);
+        if (!root) return;
+        root->InsertMenu(1, MF_BYPOSITION | MF_SEPARATOR);
+        root->InsertMenu(2, MF_BYPOSITION | MF_STRING, ID_PROMPT_LIBRARY_OPEN, L"提示词库");
+        root->InsertMenu(3, MF_BYPOSITION | MF_STRING, ID_PROMPT_NEW, L"新建提示词");
+        root->InsertMenu(4, MF_BYPOSITION | MF_STRING, ID_PROMPT_LIBRARY_QUICK_SAVE, L"保存选中文本");
+        root->InsertMenu(5, MF_BYPOSITION | MF_SEPARATOR);
+        CMenu modules;
+        modules.CreatePopupMenu();
+        modules.AppendMenu(MF_STRING, ID_MONITOR_ENABLE, L"监控");
+        modules.AppendMenu(MF_STRING, ID_ADVANCED_SENSORS_ENABLE, L"高级传感器");
+        modules.AppendMenu(MF_STRING, ID_ADVANCED_SENSORS_STATUS, L"查看传感器…");
+        modules.AppendMenu(MF_SEPARATOR);
+        modules.AppendMenu(MF_STRING, ID_PROMPT_LIBRARY_ENABLE, L"提示词全局快捷键");
+        CMenu keys;
+        keys.CreatePopupMenu();
+        keys.AppendMenu(MF_STRING, ID_PROMPT_HOTKEY_CTRL_ALT_P, L"Ctrl+Alt+P");
+        keys.AppendMenu(MF_STRING, ID_PROMPT_HOTKEY_CTRL_SHIFT_P, L"Ctrl+Shift+P");
+        keys.AppendMenu(MF_STRING, ID_PROMPT_HOTKEY_CTRL_ALT_SPACE, L"Ctrl+Alt+空格");
+        modules.AppendMenu(MF_POPUP, reinterpret_cast<UINT_PTR>(keys.Detach()), L"呼出快捷键");
+        modules.AppendMenu(MF_SEPARATOR);
+        modules.AppendMenu(MF_STRING, ID_CLASSIC_OPTIONS, L"高级选项…");
+        root->InsertMenu(ID_APP_EXIT, MF_BYCOMMAND | MF_POPUP,
+                         reinterpret_cast<UINT_PTR>(modules.Detach()), L"模块与快捷键");
+        root->InsertMenu(ID_APP_EXIT, MF_BYCOMMAND | MF_SEPARATOR);
+    };
+    addCommands(m_main_menu);
+    addCommands(m_main_menu_plugin);
+    addCommands(m_taskbar_menu);
+    addCommands(m_taskbar_menu_plugin);
+    SyncModuleMenuChecks();
+}
+
+void CTrafficMonitorApp::SyncModuleMenuChecks()
+{
+    auto update = [this](CMenu& menu) {
+        CMenu* top = menu.GetSubMenu(0);
+        if (!top) return;
+        CString open = L"提示词库";
+        if (m_prompt_hotkey_registered) open += L"\t" + CString(m_module_data.prompt_library_hotkey.c_str());
+        top->ModifyMenu(ID_PROMPT_LIBRARY_OPEN, MF_BYCOMMAND | MF_STRING, ID_PROMPT_LIBRARY_OPEN, open);
+        top->ModifyMenu(ID_PROMPT_LIBRARY_QUICK_SAVE, MF_BYCOMMAND | MF_STRING, ID_PROMPT_LIBRARY_QUICK_SAVE,
+                        m_capture_hotkey_registered ? L"保存选中文本\tCtrl+Alt+Shift+P" : L"保存选中文本");
+        auto check = [top](UINT id, bool checked) {
+            top->CheckMenuItem(id, MF_BYCOMMAND | (checked ? MF_CHECKED : MF_UNCHECKED));
+        };
+        check(ID_PROMPT_LIBRARY_ENABLE, m_module_data.prompt_library_enabled);
+        check(ID_MONITOR_ENABLE, m_module_data.monitor_enabled);
+        check(ID_ADVANCED_SENSORS_ENABLE, m_module_data.advanced_sensors_enabled);
+        check(ID_PROMPT_HOTKEY_CTRL_ALT_P, !_wcsicmp(m_module_data.prompt_library_hotkey.c_str(), L"Ctrl+Alt+P"));
+        check(ID_PROMPT_HOTKEY_CTRL_SHIFT_P, !_wcsicmp(m_module_data.prompt_library_hotkey.c_str(), L"Ctrl+Shift+P"));
+        check(ID_PROMPT_HOTKEY_CTRL_ALT_SPACE, !_wcsicmp(m_module_data.prompt_library_hotkey.c_str(), L"Ctrl+Alt+Space"));
+    };
+    update(m_main_menu);
+    update(m_taskbar_menu);
+    update(m_main_menu_plugin);
+    update(m_taskbar_menu_plugin);
 }
 
 HICON CTrafficMonitorApp::GetMenuIcon(UINT id)
@@ -923,6 +1537,12 @@ CTrafficMonitorApp theApp;
 
 BOOL CTrafficMonitorApp::InitInstance()
 {
+    int code = 0;
+    if (tbpp_plugins::TryRunWorker(GetCommandLineW(), code))
+    {
+        m_plugin_worker_exit_code = code;
+        return FALSE;
+    }
     //替换掉对话框程序的默认类名
     WNDCLASS wc;
     ::GetClassInfo(AfxGetInstanceHandle(), _T("#32770"), &wc);       //MFC默认的所有对话框的类名为#32770
@@ -948,7 +1568,12 @@ BOOL CTrafficMonitorApp::InitInstance()
     m_system_dir = CCommon::GetSystemDir();
     m_appdata_dir = CCommon::GetAppDataConfigDir();
 
-    LoadGlobalConfig();
+    if (!LoadGlobalConfig())
+    {
+        ::MessageBoxW(nullptr, L"无法读取 global_cfg.ini。请检查文件是否被占用，确认编码正确后再打开。原文件已保留。",
+                      L"TaskBarPlusPlus", MB_OK | MB_ICONWARNING);
+        return FALSE;
+    }
 
 #ifdef _DEBUG
     m_config_dir = L".\\";
@@ -957,7 +1582,10 @@ BOOL CTrafficMonitorApp::InitInstance()
     if (m_general_data.portable_mode)
         m_config_dir = m_module_dir;
     else
+    {
         m_config_dir = m_appdata_dir;
+        CreateDirectoryW(m_config_dir.c_str(), nullptr);
+    }
     m_skin_path = m_module_dir + L"skins\\";
 #endif
     //AppData里面的程序配置文件路径
@@ -978,7 +1606,17 @@ BOOL CTrafficMonitorApp::InitInstance()
     //  CCommon::MoveAFile(log_path_old.c_str(), m_log_path.c_str());
     //#endif // !_DEBUG
 
-    LoadLanguageConfig();
+    // A single immutable input snapshot covers language, disabled/trusted DLLs
+    // and the rest of the controller. Never launch with defaults after a failed
+    // read: a later SaveConfig could otherwise overwrite the unlocked profile.
+    auto profile = std::make_unique<CSettingsHelper>();
+    if (profile->ReadFailed())
+    {
+        ::MessageBoxW(nullptr, L"无法读取 config.ini。请检查文件是否被占用，确认编码正确后再打开。原文件已保留。",
+                      L"TaskBarPlusPlus", MB_OK | MB_ICONWARNING);
+        return FALSE;
+    }
+    LoadLanguageConfig(*profile);
 
     //初始化界面语言
     CCommon::SetThreadLanguage(m_general_data.language.language_id);
@@ -987,40 +1625,57 @@ BOOL CTrafficMonitorApp::InitInstance()
     m_str_table.Init();
 
     //检查是否已有实例正在运行
-    CIniHelper ini{ m_config_path };
-    m_no_multistart_warning = ini.GetBool(_T("other"), _T("no_multistart_warning"), false);
-    LPCTSTR mutex_name{};
+    m_no_multistart_warning = profile->GetBool(_T("other"), _T("no_multistart_warning"), false);
+    std::wstring mutex_name;
+    bool profile_busy = false;
 #ifdef _DEBUG
     mutex_name = _T("TrafficMonitor-e8Ahk24HP6JC8hDy");
 #else
-    mutex_name = _T("TrafficMonitor-1419J3XLKL1w8OZc");
-#endif
-    HANDLE hMutex = ::CreateMutex(NULL, TRUE, mutex_name);
-    if (hMutex != NULL)
+    mutex_name = _T("Local\\TaskBarPlusPlus.Monitor");
+    // A private Win32 desktop cannot see or activate the controller on
+    // Default. Permit its own portable controller only if it has a distinct
+    // configuration directory. Aliases of one directory share the same lock.
+    if (m_general_data.portable_mode)
     {
-        if (GetLastError() == ERROR_ALREADY_EXISTS)
+        HANDLE dir = ::CreateFileW((m_config_dir + L".").c_str(), FILE_READ_ATTRIBUTES,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+            FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+        BY_HANDLE_FILE_INFORMATION id{};
+        const bool known = dir != INVALID_HANDLE_VALUE && ::GetFileInformationByHandle(dir, &id) &&
+            (id.nFileIndexHigh || id.nFileIndexLow);
+        if (dir != INVALID_HANDLE_VALUE) ::CloseHandle(dir);
+        if (known)
         {
-            //char buff[128];
-            //string cmd_line_str{ CCommon::UnicodeToStr(cmd_line.c_str()) };
-            //sprintf_s(buff, "when_start=%d, m_no_multistart_warning=%d, cmd_line=%s", when_start, m_no_multistart_warning, cmd_line_str.c_str());
-            //CCommon::WriteLog(buff, _T(".\\start.log"));
-            if (!m_no_multistart_warning)
+            const auto profile_name = mutex_name + L".Directory." + std::to_wstring(id.dwVolumeSerialNumber) +
+                L"." + std::to_wstring(id.nFileIndexHigh) + L"." + std::to_wstring(id.nFileIndexLow);
+            m_profile_lock = ::CreateMutexW(nullptr, FALSE, profile_name.c_str());
+            profile_busy = !m_profile_lock || ::GetLastError() == ERROR_ALREADY_EXISTS;
+            wchar_t desktop[256]{};
+            DWORD size{};
+            if (::GetUserObjectInformationW(::GetThreadDesktop(::GetCurrentThreadId()), UOI_NAME,
+                    desktop, sizeof(desktop), &size) && desktop[0] && _wcsicmp(desktop, L"Default"))
             {
-                //查找已存在TrafficMonitor进程的主窗口的句柄
-                HWND exist_handel = ::FindWindow(APP_CLASS_NAME, NULL);
-                if (exist_handel != NULL)
-                {
-                    //弹出“TrafficMonitor已在运行”对话框
-                    CAppAlreadyRuningDlg dlg(exist_handel);
-                    dlg.DoModal();
-                }
-                else
-                {
-                    AfxMessageBox(CCommon::LoadText(IDS_AN_INSTANCE_RUNNING));
-                }
+                mutex_name += L".Desktop.";
+                mutex_name += desktop;
             }
-            return FALSE;
         }
+    }
+#endif
+    m_controller_lock = ::CreateMutexW(nullptr, FALSE, mutex_name.c_str());
+    if (m_controller_lock == nullptr) return FALSE;
+    if (profile_busy || GetLastError() == ERROR_ALREADY_EXISTS)
+    {
+        if (!m_no_multistart_warning)
+        {
+            if (HWND existing = ::FindWindow(APP_CLASS_NAME, nullptr))
+            {
+                CAppAlreadyRuningDlg dlg(existing);
+                dlg.DoModal();
+            }
+            else
+                AfxMessageBox(CCommon::LoadText(IDS_AN_INSTANCE_RUNNING));
+        }
+        return FALSE;
     }
 
     //初始化GDI+
@@ -1031,11 +1686,12 @@ BOOL CTrafficMonitorApp::InitInstance()
     DPIFromWindow(nullptr);
 
     //载入插件
-    LoadPluginDisabledSettings();
+    LoadPluginDisabledSettings(*profile);
     m_plugins.LoadPlugins();
 
     //从ini文件载入设置
-    LoadConfig();
+    LoadConfig(*profile);
+    profile.reset();
 
     m_taskbar_default_style.LoadConfig();
 
@@ -1109,6 +1765,8 @@ BOOL CTrafficMonitorApp::InitInstance()
 #endif
 
     SendSettingsToPlugin();
+    if (!m_module_data.monitor_enabled)
+        m_plugins.StopIsolatedPlugins();
 
     CTrafficMonitorDlg dlg;
     m_pMainWnd = &dlg;
@@ -1161,7 +1819,8 @@ void CTrafficMonitorApp::UpdateOpenHardwareMonitorEnableState()
         CSingleLock sync(&theApp.m_minitor_lib_critical, TRUE);
         m_pMonitor->SetCpuEnable(m_general_data.IsHardwareEnable(HI_CPU));
         //电池供电时暂停独显监控（释放NVML/ADL句柄并停止NVAPI轮询），让独立显卡能够正常休眠/下线
-        m_pMonitor->SetGpuEnable(m_general_data.IsHardwareEnable(HI_GPU) && !m_is_on_battery_power);
+        m_pMonitor->SetGpuEnable(m_module_data.gpu_counters_enabled &&
+                                 m_general_data.IsHardwareEnable(HI_GPU) && !m_is_on_battery_power);
         m_pMonitor->SetHddEnable(m_general_data.IsHardwareEnable(HI_HDD));
         m_pMonitor->SetMainboardEnable(m_general_data.IsHardwareEnable(HI_MBD));
     }
@@ -1217,7 +1876,7 @@ void CTrafficMonitorApp::UpdateOpenHardwareMonitorEnableState()
 
 bool CTrafficMonitorApp::IsForceShowNotifyIcon()
 {
-    return ((!m_cfg_data.m_show_task_bar_wnd /*|| m_win_version.IsWindows11OrLater()*/)
+    return !m_module_data.monitor_enabled || ((!m_cfg_data.m_show_task_bar_wnd)
         && (m_cfg_data.m_hide_main_window || m_main_wnd_data.m_mouse_penetrate));    //如果没有显示任务栏窗口，且隐藏了主窗口或设置了鼠标穿透，则禁用“显示通知区图标”菜单项
 }
 
@@ -1313,16 +1972,9 @@ void CTrafficMonitorApp::UpdatePluginMenu(CMenu* pMenu, ITMPlugin* plugin, int p
 
 void CTrafficMonitorApp::CheckWindows11Taskbar()
 {
-    // 在“Shell_TrayWnd”的子窗口找到类名为“Windows.UI.Composition.DesktopWindowContentBridge”的窗口则认为是Windows11的任务栏
-    if (m_win_version.IsWindows11OrLater())
-    {
-        HWND hTaskbar = ::FindWindow(L"Shell_TrayWnd", NULL);
-        m_is_windows11_taskbar = (::FindWindowExW(hTaskbar, 0, L"Windows.UI.Composition.DesktopWindowContentBridge", NULL) != NULL);
-    }
-    else
-    {
-        m_is_windows11_taskbar = false;
-    }
+    // Windows 11 creates the XAML bridge after its top-level taskbar. A
+    // transiently missing bridge must not switch to classic rebar resizing.
+    m_is_windows11_taskbar = m_win_version.IsWindows11OrLater() && !m_win_version.IsWine();
 }
 
 bool CTrafficMonitorApp::DPIFromRect(const RECT& rect, UINT* out_dpi_x, UINT* out_dpi_y)
@@ -1369,8 +2021,16 @@ void CTrafficMonitorApp::OnUpdateLog()
 
 int CTrafficMonitorApp::ExitInstance()
 {
+    if (m_plugin_worker_exit_code != -1) return m_plugin_worker_exit_code;
+    m_plugins.StopIsolatedPlugins();
+    StopAdvancedSensors();
+    UnregisterPromptLibraryHotkey();
+
     // 释放GDI+
-    Gdiplus::GdiplusShutdown(m_gdiplusToken);
+    if (m_gdiplusToken)
+        Gdiplus::GdiplusShutdown(m_gdiplusToken);
+    if (m_controller_lock) ::CloseHandle(m_controller_lock);
+    if (m_profile_lock) ::CloseHandle(m_profile_lock);
 
     return CWinApp::ExitInstance();
 }
@@ -1393,7 +2053,7 @@ double CTrafficMonitorApp::GetMonitorValue(MonitorItem item)
     case MI_DOWN: return m_in_speed;
     case MI_CPU: return m_cpu_usage;
     case MI_MEMORY: return m_memory_usage;
-    case MI_GPU_USAGE: return m_gpu_usage;
+    case MI_GPU_USAGE: return m_gpu.Value();
     case MI_CPU_TEMP: return m_cpu_temperature;
     case MI_GPU_TEMP: return m_gpu_temperature;
     case MI_HDD_TEMP: return m_hdd_temperature;
@@ -1408,7 +2068,7 @@ double CTrafficMonitorApp::GetMonitorValue(MonitorItem item)
 
 const wchar_t* CTrafficMonitorApp::GetMonitorValueString(MonitorItem item, int is_main_window)
 {
-    static CString str_value;
+    static thread_local CString str_value;
     if (item == MI_TODAY_UP_TRAFFIC)
     {
         str_value = CCommon::KBytesToString(theApp.m_today_up_traffic / 1024u);
@@ -1455,7 +2115,7 @@ unsigned short CTrafficMonitorApp::GetLanguageId() const
 
 const wchar_t* CTrafficMonitorApp::GetPluginConfigDir() const
 {
-    static std::wstring config_dir;
+    static thread_local std::wstring config_dir;
     config_dir = m_config_dir;
     config_dir += L"plugins\\";
     return config_dir.c_str();
@@ -1463,30 +2123,29 @@ const wchar_t* CTrafficMonitorApp::GetPluginConfigDir() const
 
 int CTrafficMonitorApp::GetDPI(DPIType type) const
 {
-    CTrafficMonitorDlg* pMainWnd = CTrafficMonitorDlg::Instance();
     switch (type)
     {
     case DPI_MAIN_WND:
         return m_dpi;
     case DPI_TASKBAR:
-        if (pMainWnd != nullptr)
-        {
-            if (pMainWnd->IsTaskbarWndValid())
-                return pMainWnd->GetTaskbarWindow()->GetDPI();
-        }
-        return m_dpi;
+    {
+        const int cached = m_cached_taskbar_dpi.load();
+        return cached > 0 ? cached : m_dpi;
+    }
     }
     return 0;
 }
 
 void* CTrafficMonitorApp::GetMainWindowHwnd()
 {
-    return m_pMainWnd->GetSafeHwnd();
+    return m_pMainWnd ? m_pMainWnd->GetSafeHwnd() : nullptr;
 }
 
 void* CTrafficMonitorApp::GetTaskbarWindowHwnd()
 {
-    return CTrafficMonitorDlg::Instance()->GetTaskbarWindow()->GetSafeHwnd();
+    auto* dlg = CTrafficMonitorDlg::Instance();
+    auto* bar = dlg ? dlg->GetTaskbarWindow() : nullptr;
+    return bar ? bar->GetSafeHwnd() : nullptr;
 }
 
 const wchar_t* CTrafficMonitorApp::GetStringRes(const wchar_t* key, const wchar_t* section)

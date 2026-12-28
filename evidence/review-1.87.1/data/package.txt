@@ -1,0 +1,6 @@
+ZIP 1a0b509c0ab21d4480a26ab018473bf2265cca505be91e05d625d7e5d32dcb58 1230124 bytes
+x64 PromptLibrary.exe 40af30d51d5f870e07b331e783df741553e06132eca7d19f5af136a6b47e23f6
+x64 TrafficMonitor.exe 32c2ab652f30a2ae1223dcaf301bccc8345f251dcc649e51d32aac443e23f57a
+x64 TrafficMonitorSensors.exe 469699f3fba08d7ac2921ac2a76c70c8ecdf6677d656caa9fb8331e544d4a1be
+PASS 11 entries, 10 internal digests, 3 matching x64 binaries, version, source stamp, licenses, docs and config
+Ready dist\TaskBarPlusPlus-1.87.1-x64
